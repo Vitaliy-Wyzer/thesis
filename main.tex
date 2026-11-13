@@ -1,0 +1,148 @@
+\documentclass[a4paper,12pt,twoside,openright]{report}
+
+% ---------- Język i czcionki ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,polish]{babel} % ostatni = język główny
+\usepackage{tgtermes}              % szeryfowa (numery stron)
+\usepackage{tgheros}               % bezszeryfowa, klon Arial/Helvetica
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype}
+\usepackage{csquotes}              % polskie cudzysłowy: \enquote{tekst}
+
+% ---------- Układ strony ----------
+\usepackage[a4paper,inner=3.5cm,outer=2cm,top=2cm,bottom=2cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{indentfirst}
+
+% ---------- Numeracja stron: parzyste lewo, nieparzyste prawo, szeryfowa ----------
+\usepackage{fancyhdr}
+\setlength{\headheight}{14.5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[LE,RO]{\rmfamily\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[LE,RO]{\rmfamily\thepage}
+  \renewcommand{\headrulewidth}{0pt}}
+\usepackage{emptypage}             % puste strony bez numeru
+
+% ---------- Numeracja rozdziałów: tylko do 2. poziomu (1, 1.1) ----------
+% \subsection{} jest przez to bez numeru i poza spisem treści (3. poziom)
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{1}
+
+% ---------- Wzory, grafika, tabele, podpisy ----------
+\usepackage{amsmath}
+\numberwithin{equation}{chapter}   % wzory 1.1, numer po prawej
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\captionsetup{labelsep=space}      % "Rys. 1.1 Opis" bez dwukropka
+\addto\captionspolish{%
+  \renewcommand{\figurename}{Rys.}%
+  \renewcommand{\tablename}{Tabela}}
+\usepackage{newfloat}              % osobny typ "Diagram" ze spisem diagramów
+\DeclareFloatingEnvironment[fileext=lod,listname={Załącznik 2. Spis diagramów},name=Diagram,within=chapter]{diagram}
+\usepackage{xcolor}
+
+% ---------- Kody źródłowe ----------
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{gray},
+  showstringspaces=false,
+  tabsize=2,
+  captionpos=b,                    % opis pod kodem
+  literate=
+    {ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l}}1 {ń}{{\'n}}1
+    {ó}{{\'o}}1 {ś}{{\'s}}1 {ź}{{\'z}}1 {ż}{{\.z}}1
+    {Ą}{{\k{A}}}1 {Ć}{{\'C}}1 {Ę}{{\k{E}}}1 {Ł}{{\L}}1 {Ń}{{\'N}}1
+    {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ź}{{\'Z}}1 {Ż}{{\.Z}}1
+}
+\renewcommand{\lstlistingname}{Kod}  % "Kod 1.1"
+
+% ---------- Bibliografia ----------
+\usepackage[backend=biber,style=numeric,sorting=none,giveninits=true]{biblatex}
+\DefineBibliographyStrings{polish}{urlseen={stan na dzień:}}
+\addbibresource{references.bib}
+
+% ---------- Linki (hyperref na końcu) ----------
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+% Strona tytułowa = str. 1, jej rewers = str. 2, numeracja zaczyna się od spisu treści
+\setcounter{page}{3}
+
+\tableofcontents
+
+% ---------- Rozdziały ----------
+\include{chapters/01-wstep}
+\include{chapters/02-cel-i-zakres-pracy}
+\include{chapters/03-podstawy-teoretyczne}
+\include{chapters/04-projekt-stanowiska}
+\include{chapters/05-testy-i-ocena}
+\include{chapters/06-podsumowanie}
+
+% ---------- Literatura ----------
+\printbibliography[heading=bibintoc,title={Literatura}]
+
+% ---------- Załączniki (każdy na osobnej stronie) ----------
+\renewcommand{\listtablename}{Załącznik 1. Spis tabel}
+\renewcommand{\listfigurename}{Załącznik 3. Spis rysunków}
+% \renewcommand{\lstlistlistingname}{Spis kodów}   % opcjonalnie, jeśli dodasz do spisu załączników
+
+\cleardoublepage\phantomsection
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
+
+\cleardoublepage\phantomsection
+\addcontentsline{toc}{chapter}{Załącznik 2. Spis diagramów}
+\listofdiagrams
+
+\cleardoublepage\phantomsection
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+
+\chapter*{Załącznik 4. Spis stosowanych skrótów}
+\addcontentsline{toc}{chapter}{Załącznik 4. Spis stosowanych skrótów}
+\begin{description}
+  \item[KVM] Kernel-based Virtual Machine
+  \item[LXC] Linux Containers
+  \item[SQL] Structured Query Language
+\end{description}
+
+\chapter*{Załącznik 5. Konfiguracje i skrypty testowe}
+\addcontentsline{toc}{chapter}{Załącznik 5. Konfiguracje i skrypty testowe}
+Pliki konfiguracyjne i skrypty (pełne listingi).
+
+\chapter*{Załącznik 6. Szczegółowe wyniki pomiarów}
+\addcontentsline{toc}{chapter}{Załącznik 6. Szczegółowe wyniki pomiarów}
+Pełne tabele wyników.
+
+% ---------- Streszczenia (na końcu) ----------
+\chapter*{Streszczenie w języku polskim}
+\addcontentsline{toc}{chapter}{Streszczenie w języku polskim}
+Treść streszczenia po polsku.
+
+\begin{otherlanguage}{english}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Streszczenie w języku angielskim}
+Abstract in English.
+
+\textbf{Keywords:} keyword1, keyword2, keyword3
+\end{otherlanguage}
+
+\chapter*{Słowa kluczowe}
+\addcontentsline{toc}{chapter}{Słowa kluczowe}
+wirtualizacja, MySQL, KVM, LXC, Docker
+
+\end{document}

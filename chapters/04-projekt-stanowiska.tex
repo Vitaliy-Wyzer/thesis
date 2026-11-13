@@ -1,0 +1,54 @@
+\chapter{Projekt i wykonanie stanowiska porównawczego}
+\label{chap:projekt}
+
+Rozdział opisuje założenia projektu, architekturę stanowiska, przygotowanie badanych środowisk, konfigurację serwera MySQL oraz skrypty testowe.
+
+\section{Założenia projektu i specyfikacja sprzętowo-programowa}
+Specyfikację stanowiska zestawia tabela~\ref{tab:sprzet}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Specyfikacja stanowiska testowego}
+  \label{tab:sprzet}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Element & Wartość \\
+    \midrule
+    Procesor & \ldots \\
+    Pamięć RAM & \ldots \\
+    Dysk & \ldots \\
+    System operacyjny & \ldots \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Architektura stanowiska i przydział zasobów}
+% Diagram (osobny typ, trafia do "Spisu diagramów"):
+% \begin{diagram}[htbp]
+%   \centering
+%   \includegraphics[width=0.8\textwidth]{figures/architektura.png}
+%   \caption{Architektura stanowiska}
+%   \label{dia:architektura}
+% \end{diagram}
+% Zwykły rysunek (trafia do "Spisu rysunków"):
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=0.8\textwidth]{figures/rysunek.png}
+%   \caption{Opis rysunku}
+%   \label{fig:rysunek}
+% \end{figure}
+
+\section{Przygotowanie środowiska referencyjnego i wybranych środowisk wirtualizacyjnych}
+Warianty HOST, KVM, LXC i Docker.
+
+\section{Konfiguracja serwera MySQL i danych testowych}
+Parametry serwera i sposób przygotowania danych.
+
+\section{Przygotowanie skryptów testowych i weryfikacja działania stanowiska}
+Przykładowe polecenie testu przedstawia kod~\ref{lst:sysbench}.
+
+\begin{lstlisting}[language=bash, caption={Przykładowe uruchomienie testu}, label={lst:sysbench}]
+sysbench oltp_read_write \
+  --mysql-db=test --tables=8 --table-size=100000 \
+  --threads=16 --time=300 run
+\end{lstlisting}
