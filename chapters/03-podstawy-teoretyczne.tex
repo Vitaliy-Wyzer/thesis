@@ -4,13 +4,82 @@
 Rozdział omawia podstawy wirtualizacji i konteneryzacji, wymagania serwera MySQL oraz przegląd i porównanie wybranych narzędzi, na którym oparto wybór rozwiązań.
 
 \section{Wirtualizacja maszyn i konteneryzacja}
-Wymagania Popka i Goldberga~\cite{popek1974}, hipernadzorca, parawirtualizacja, kontenery, wirtualizacja pamięci masowej.
+\label{sec:wirtualizacja}
+
+Wirtualizacja polega na uruchamianiu wielu izolowanych środowisk na jednym komputerze fizycznym. W maszynie wirtualnej środowisko korzysta z własnego jądra systemu operacyjnego, a dostęp do sprzętu pośredniczy monitor maszyn wirtualnych, nazywany też hipernadzorcą. W konteneryzacji izolację zapewnia jądro systemu hosta, które kontenery współdzielą.
+
+Warunki, jakie musi spełniać architektura procesora, aby dało się zbudować monitor maszyn wirtualnych, opisali Popek i Goldberg~\cite{popek1974}. Monitor ma zapewniać środowisko zachowujące się jak sprzęt, kontrolować zasoby i pozwalać programom działać wydajnie, a w architekturze każda instrukcja wrażliwa powinna być uprzywilejowana, czyli powodować wyjątek w trybie użytkownika, który może przechwycić monitor. Szczegółowo omówiono to w rozdziale~\ref{chap:wstep}.
+
+Klasyczna architektura x86 nie spełniała tego warunku, co prowadziło do rozwiązań programowych, w tym do parawirtualizacji, w której jądro systemu gościa jest zmodyfikowane tak, aby współpracować z hipernadzorcą. Przykładem jest Xen~\cite{barham2003}. Sprzętowe rozszerzenia procesorów, takie jak Intel VT-x, wprowadziły tryb gościa oraz mechanizmy przełączania stanu procesora i informowania o przyczynach wyjścia z tego trybu~\cite{uhlig2005}, co ułatwiło budowę monitorów maszyn wirtualnych.
+
+W KVM, podsystemie wirtualizacji jądra Linuksa~\cite{kivity2007}, urządzenia systemu gościa mogą być emulowane albo udostępniane przez interfejs virtio. Virtio umożliwia wymianę danych między gościem a hostem bez pełnej emulacji urządzeń~\cite{russell2008}. W niniejszej pracy w maszynie wirtualnej wykorzystano dysk virtio w formacie \texttt{raw} oraz sieć virtio-net.
+
+Konteneryzacja opiera się na mechanizmach jądra systemu, przede wszystkim na przestrzeniach nazw i grupach kontrolnych. Przestrzenie nazw ograniczają widoczność zasobów, takich jak procesy, system plików, interfejsy sieciowe czy identyfikatory użytkowników. Grupy kontrolne umożliwiają ograniczanie i rozliczanie zużycia zasobów, między innymi procesora i pamięci, przez grupy procesów~\cite{namespaces7,cgroups7}. Kontener nie uruchamia własnego jądra, więc nie ponosi kosztu uruchamiania osobnego systemu, ale wszystkie kontenery i host zależą od jednego jądra. Wirtualizację na poziomie systemu operacyjnego jako alternatywę dla hipernadzorców opisali Soltesz i in.~\cite{soltesz2007}.
+
+W projekcie uwzględniono dwa rodzaje kontenerów. LXC jest systemem kontenerów działającym bezpośrednio na jądrze hosta~\cite{lxc-container-conf}, natomiast Docker uruchamia kontenery z obrazów i udostępnia własny sposób zarządzania nimi~\cite{docker-run}. W obu przypadkach izolacja zasobów wynika z mechanizmów jądra Linuksa.
+
+Dostęp do dysku i sieci zależy od środowiska. W wariancie HOST serwer MySQL korzysta bezpośrednio z systemu plików hosta i z interfejsu pętli zwrotnej. W KVM dane znajdują się w obrazie dysku w formacie \texttt{raw}, a system plików gościa jest oddzielony od systemu plików hosta; komunikacja przechodzi przez wirtualny most hosta. W LXC i Dockerze dane udostępniono z systemu plików hosta za pomocą bind mount. LXC łączy się z serwerem przez parę interfejsów veth i most. W wariancie Docker w domyślnej sieci mostkowej komunikacja przechodzi przez most oraz publikowany port, a w trybie sieci hosta kontener korzysta z interfejsów hosta. Szczegóły konfiguracji przedstawiono w rozdziale~\ref{chap:projekt}.
 
 \section{Charakterystyka serwera MySQL i jego wymagań}
-Architektura serwera, bufor InnoDB, trwałość transakcji, zmiany w MySQL 8.4~\cite{mysql84}. Te zagadnienia posłużą do wyjaśnienia wyników w rozdziale~\ref{chap:testy}.
+\label{sec:mysql}
+
+MySQL jest relacyjnym systemem zarządzania bazami danych, który w domyślnej konfiguracji wykorzystuje silnik InnoDB~\cite{mysql84}. Wydajność serwera zależy między innymi od ilości dostępnej pamięci, szybkości dysku, konfiguracji dzienników oraz sposobu obsługi transakcji. W pracy uwzględniono trzy elementy konfiguracji istotne dla porównania środowisk: pulę buforów, dziennik redo oraz ustawienia trwałości transakcji.
+
+Pula buforów InnoDB przechowuje strony danych i indeksów w pamięci operacyjnej, dzięki czemu częste odczyty mogą być obsługiwane bez dostępu do dysku. Jeżeli żądana strona nie znajduje się w puli, jest odczytywana z dysku, co wydłuża czas odpowiedzi~\cite{mysql84}. W pracy pulę ustawiono na 3~GB. Zbiór podstawowy, zajmujący około 2,0~GB, mieścił się w niej w całości, natomiast zbiór duży, zajmujący około 7,6~GB, był od niej większy, więc część stron musiała być odczytywana z dysku.
+
+Dziennik redo służy do zapisywania zmian wprowadzanych przez transakcje i umożliwia odtworzenie spójnego stanu bazy po awarii~\cite{mysql84}. W MySQL 8.4 jego pojemność określa parametr \texttt{innodb\_redo\_log\_capacity}~\cite{mysql84}. W konfiguracji testowej ustawiono go na 2~GB.
+
+Trwałość transakcji zależy od tego, kiedy dzienniki są synchronizowane z dyskiem. Parametr \texttt{innodb\_flush\_log\_at\_trx\_commit} o wartości domyślnej wymusza zapis i synchronizację dziennika redo przy każdym zatwierdzeniu transakcji, a \texttt{sync\_binlog} określa synchronizację dziennika binarnego. Wartość \texttt{O\_DIRECT} parametru \texttt{innodb\_flush\_method} powoduje, że pliki danych są zapisywane z pominięciem pamięci podręcznej systemu plików~\cite{mysql84}. W konfiguracji testowej zachowano domyślne ustawienia trwałości i użyto \texttt{O\_DIRECT}.
+
+W obciążeniu odczytowo-zapisowym zatwierdzenie każdej transakcji wymaga synchronizacji dzienników z dyskiem, więc jej koszt może mieć istotny wpływ na wynik. W obciążeniu tylko odczytowym nie ma zapisów, dlatego wynik zależy głównie od czasu obsługi zapytań, komunikacji sieciowej i dostępu do danych. Te dwa rodzaje obciążenia mogą więc w różny sposób ujawniać koszt warstwy wirtualizacji.
 
 \section{Przegląd wybranych narzędzi}
-KVM, LXC, Docker i środowisko referencyjne (HOST).
+\label{sec:narzedzia}
 
-\section{Porównanie narzędzi i uzasadnienie wyboru rozwiązań}
-Przegląd badań porównawczych i uzasadnienie wyboru.
+W projekcie porównano pięć wariantów uruchomienia serwera MySQL: bezpośrednio w systemie hosta, w maszynie wirtualnej KVM, w kontenerze LXC oraz w kontenerze Docker w dwóch konfiguracjach sieciowych.
+
+\subsection{HOST}
+
+Wariant HOST stanowił punkt odniesienia. Serwer MySQL działał jako usługa systemu hosta, bez monitora maszyn wirtualnych i bez mechanizmów konteneryzacji. Przydział zasobów był taki sam jak w pozostałych wariantach: usługę przypisano do CPU 4--7 i ograniczono do 6~GB pamięci za pomocą mechanizmów zarządzania zasobami systemd~\cite{systemd-resource-control}.
+
+\subsection{KVM}
+
+KVM pozwala uruchamiać maszyny wirtualne jako procesy systemu, przy czym dostęp do sprzętu pośredniczy monitor maszyn wirtualnych~\cite{kivity2007}. Urządzenia i interfejs maszyny zapewnia QEMU, a maszynę opisano i zarządzano nią za pomocą libvirt~\cite{libvirt-domain}. W projekcie maszyna wirtualna miała cztery wirtualne procesory przypisane do CPU 4--7, 6~GB pamięci, dysk virtio w formacie \texttt{raw} oraz sieć virtio-net.
+
+\subsection{LXC}
+
+LXC wykorzystuje przestrzenie nazw i grupy kontrolne jądra hosta, ale nie uruchamia własnego jądra~\cite{lxc-container-conf}. W projekcie kontener miał cztery wątki procesora (CPU 4--7) i 6~GB pamięci, łączył się z hostem przez parę veth i most, a dane serwera MySQL były udostępniane z systemu plików hosta.
+
+\subsection{Docker}
+
+Docker uruchamia kontenery z obrazów, korzystając z tych samych mechanizmów jądra~\cite{docker-run}. W projekcie przygotowano obraz zawierający ten sam pakiet MySQL co w pozostałych wariantach. Uruchamiano go w dwóch konfiguracjach sieciowych: w domyślnej sieci mostkowej z opublikowanym portem 3307 oraz w trybie sieci hosta~\cite{docker-host-network}. W obu przypadkach kontener miał cztery wątki procesora (CPU 4--7) i 6~GB pamięci~\cite{docker-resource-constraints}, a dane serwera MySQL były udostępniane z systemu plików hosta.
+
+\section{Porównanie narzędzi i uzasadnienie wyboru}
+\label{sec:porownanie}
+
+Wybrane warianty reprezentują trzy sposoby uruchamiania usług na jednym komputerze: bezpośrednio w systemie hosta, w maszynie wirtualnej oraz w kontenerze. HOST służy jako punkt odniesienia, KVM reprezentuje wirtualizację opartą na monitorze maszyn wirtualnych, LXC jest kontenerem systemowym, a Docker kontenerem aplikacyjnym. Dla Dockera uwzględniono dwa sposoby konfiguracji sieci, aby ocenić wpływ domyślnej sieci mostkowej i publikowania portu. Zestawienie przedstawia tabela~\ref{tab:porownanie-srodowisk}.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Porównanie zastosowanych środowisk}
+  \label{tab:porownanie-srodowisk}
+  \begin{tabular}{@{}p{1.9cm}p{2.3cm}p{3.1cm}p{3.1cm}p{3.2cm}@{}}
+    \toprule
+    \raggedright Środowisko & \raggedright Jądro & \raggedright Izolacja & \raggedright Dysk & \raggedright Sieć \tabularnewline
+    \midrule
+    \raggedright HOST & \raggedright jądro hosta & \raggedright brak dodatkowej warstwy (zasoby ograniczone przez systemd) & \raggedright system plików hosta & \raggedright pętla zwrotna (127.0.0.1) \tabularnewline
+    \raggedright KVM & \raggedright własne jądro gościa & \raggedright monitor maszyn wirtualnych & \raggedright obraz \texttt{raw}, virtio & \raggedright virtio-net, most \texttt{virbr0} \tabularnewline
+    \raggedright LXC & \raggedright jądro hosta & \raggedright przestrzenie nazw, cgroups & \raggedright system plików hosta (bind mount) & \raggedright para veth, most \texttt{lxcbr0} \tabularnewline
+    \raggedright Docker (most) & \raggedright jądro hosta & \raggedright przestrzenie nazw, cgroups & \raggedright system plików hosta (bind mount) & \raggedright most, publikowany port \tabularnewline
+    \raggedright Docker (sieć hosta) & \raggedright jądro hosta & \raggedright przestrzenie nazw, cgroups & \raggedright system plików hosta (bind mount) & \raggedright pętla zwrotna (127.0.0.1) \tabularnewline
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Wybór wynikał z chęci porównania różnych klas środowisk na tym samym sprzęcie i przy jednakowych zasobach. KVM, LXC i Docker są dostępne w systemie Linux i nie wymagają dodatkowych licencji.
+
+W literaturze opisano porównania wydajności maszyn wirtualnych i kontenerów. Felter i in. porównali środowisko natywne, kontenery Docker oraz maszyny wirtualne KVM, między innymi dla obciążenia MySQL generowanego przez sysbench~\cite{felter2015}. Morabito i in. porównali wydajność hipernadzorców i lekkiej wirtualizacji~\cite{morabito2015}, a Soltesz i in. opisali wirtualizację na poziomie systemu operacyjnego jako alternatywę dla hipernadzorców~\cite{soltesz2007}. % TODO: po przeczytaniu tych prac dopisać po jednym zdaniu, co zmierzono i co stwierdzono; nie opisywać wyników, których nie ma w pracach
+
+W niniejszej pracy nie zakładano z góry, że któryś wariant będzie wydajniejszy. Celem było wykonanie pomiarów w jednakowych warunkach i sprawdzenie, jak różnice między HOST, KVM, LXC oraz Docker wpływają na przepustowość i czas odpowiedzi serwera MySQL.

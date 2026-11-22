@@ -4,11 +4,28 @@
 W rozdziale sformułowano problem inżynierski, cele części teoretycznej i praktycznej oraz zakres projektu wraz z kryteriami jego oceny.
 
 \section{Sformułowanie problemu inżynierskiego}
-Pierwszy akapit: problematyka i dziedzina pracy.
+
+Serwer bazy danych można uruchomić bezpośrednio w systemie hosta, w maszynie wirtualnej albo w kontenerze. Każde z tych rozwiązań inaczej izoluje zasoby i wprowadza inną warstwę między serwerem a sprzętem, co może wpływać na przepustowość, czas odpowiedzi oraz dostęp do dysku i sieci. Wielkość tego wpływu zależy od sprzętu i konfiguracji, dlatego jej ocena wymaga pomiarów wykonanych w jednakowych warunkach.
+
+Problemem inżynierskim pracy jest zatem przygotowanie stanowiska, na którym ten sam serwer MySQL można uruchomić w różnych środowiskach z jednakowymi zasobami, oraz wykonanie na nim powtarzalnych pomiarów, które pozwolą porównać te środowiska.
 
 \section{Cel części teoretycznej i praktycznej}
-Drugi akapit: cele części teoretycznej. Trzeci akapit: cele części praktycznej.
+
+Celem pracy jest zaprojektowanie i wykonanie stanowiska badawczego oraz wyznaczenie na jego podstawie narzutu wydajnościowego, jaki wprowadzają maszyna wirtualna KVM oraz kontenery LXC i Docker w porównaniu z uruchomieniem serwera MySQL bezpośrednio w systemie hosta.
+
+Cel części teoretycznej obejmuje opis mechanizmów wirtualizacji i konteneryzacji istotnych dla pracy serwera bazy danych, czyli monitora maszyn wirtualnych, izolacji zasobów w jądrze systemu oraz ścieżek komunikacji sieciowej i dostępu do dysku. Opis ten ma umożliwić wyjaśnienie różnic między wynikami pomiarów i jest przedstawiony w rozdziale~\ref{chap:podstawy}.
+
+Cel części praktycznej obejmuje przygotowanie pięciu środowisk z jednakowym serwerem MySQL, konfiguracją i przydziałem zasobów, zautomatyzowanej procedury pomiarowej oraz zestawu wyników wraz z analizą porównawczą. Wyniki i ich analizę przedstawiono w rozdziale~\ref{chap:testy}.
 
 \section{Zakres projektu i kryteria jego oceny}
 \label{sec:kryteria}
-Co obejmuje projekt i według jakich kryteriów zostanie oceniony. Do tych kryteriów odwołaj się w podrozdziale~\ref{sec:ocena-zalozen}.
+
+Projekt obejmuje pięć wariantów uruchomienia serwera MySQL~8.4.13 na jednym komputerze: bezpośrednio w systemie hosta (HOST), w maszynie wirtualnej KVM, w kontenerze LXC oraz w kontenerze Docker w domyślnej sieci mostkowej i w trybie sieci hosta. 
+Wydajność mierzono za pomocą testów OLTP narzędzia sysbench, w obciążeniu odczytowo-zapisowym i tylko odczytowym, na zbiorze mieszczącym się w puli buforów oraz na zbiorze od niej większym. 
+Poza zakresem pracy pozostały inne systemy zarządzania bazami danych, inne monitory maszyn wirtualnych, orkiestracja kontenerów, wysoka dostępność oraz ocena bezpieczeństwa.
+
+Przyjęto cztery kryteria oceny. 
+Pierwsze dotyczy porównywalności warunków: we wszystkich środowiskach przyjęto tę samą wersję serwera, konfigurację MySQL oraz przydział procesora i pamięci. Zakres weryfikacji tych ustawień opisano w podrozdziale~\ref{sec:skrypty}. 
+Drugie dotyczy powtarzalności: zmienność wyników między rundami powinna być na tyle mała, by dało się odróżnić różnice między środowiskami. 
+Trzecie dotyczy narzutu: w każdym scenariuszu wyznacza się różnicę przepustowości i czasu odpowiedzi p95 względem HOST. 
+Czwarte dotyczy wyjaśnialności: obserwowane różnice powinny dać się powiązać z mechanizmami opisanymi w rozdziale~\ref{chap:podstawy} lub, jeśli nie da się tego potwierdzić pomiarem, zostać przedstawione jako przypuszczenie. Ocenę względem tych kryteriów przedstawiono w podrozdziale~\ref{sec:ocena-zalozen}.

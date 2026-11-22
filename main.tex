@@ -2,6 +2,7 @@
 
 % ---------- Język i czcionki ----------
 \usepackage[T1]{fontenc}
+\usepackage{tgcursor}
 \usepackage[utf8]{inputenc}
 \usepackage[english,polish]{babel} % ostatni = język główny
 \usepackage{tgtermes}              % szeryfowa (numery stron)
@@ -9,6 +10,9 @@
 \renewcommand{\familydefault}{\sfdefault}
 \usepackage{microtype}
 \usepackage{csquotes}              % polskie cudzysłowy: \enquote{tekst}
+\usepackage{float}
+\usepackage{caption}
+
 
 % ---------- Układ strony ----------
 \usepackage[a4paper,inner=3.5cm,outer=2cm,top=2cm,bottom=2cm]{geometry}
@@ -37,7 +41,12 @@
 % ---------- Wzory, grafika, tabele, podpisy ----------
 \usepackage{amsmath}
 \numberwithin{equation}{chapter}   % wzory 1.1, numer po prawej
+
+% Tryb roboczy grafiki: zamiast brakujących plików rysuje ramki z nazwą pliku.
+% Gdy będziesz mieć gotowe rysunki w figures/, USUŃ poniższą linię.
+\PassOptionsToPackage{draft}{graphicx}
 \usepackage{graphicx}
+
 \usepackage{booktabs}
 \usepackage{caption}
 \captionsetup{labelsep=space}      % "Rys. 1.1 Opis" bez dwukropka
@@ -69,6 +78,17 @@
 }
 \renewcommand{\lstlistingname}{Kod}  % "Kod 1.1"
 
+% Bezpieczne wczytywanie plików: brak pliku nie przerywa kompilacji,
+% w dokumencie pojawia się tylko adnotacja [brak pliku: ...].
+\newcommand{\listingifexists}[2][]{%
+  \IfFileExists{#2}%
+    {\lstinputlisting[#1]{#2}}%
+    {\par\noindent\textit{[brak pliku: \texttt{\detokenize{#2}}]}\par}}
+\newcommand{\inputifexists}[1]{%
+  \IfFileExists{#1}%
+    {\input{#1}}%
+    {\par\noindent\textit{[brak pliku: \texttt{\detokenize{#1}}]}\par}}
+
 % ---------- Bibliografia ----------
 \usepackage[backend=biber,style=numeric,sorting=none,giveninits=true]{biblatex}
 \DefineBibliographyStrings{polish}{urlseen={stan na dzień:}}
@@ -76,6 +96,9 @@
 
 % ---------- Linki (hyperref na końcu) ----------
 \usepackage[hidelinks]{hyperref}
+
+\raggedbottom
+\renewcommand{\arraystretch}{1.3}
 
 \begin{document}
 
@@ -98,7 +121,6 @@
 % ---------- Załączniki (każdy na osobnej stronie) ----------
 \renewcommand{\listtablename}{Załącznik 1. Spis tabel}
 \renewcommand{\listfigurename}{Załącznik 3. Spis rysunków}
-% \renewcommand{\lstlistlistingname}{Spis kodów}   % opcjonalnie, jeśli dodasz do spisu załączników
 
 \cleardoublepage\phantomsection
 \addcontentsline{toc}{chapter}{\listtablename}
@@ -115,34 +137,85 @@
 \chapter*{Załącznik 4. Spis stosowanych skrótów}
 \addcontentsline{toc}{chapter}{Załącznik 4. Spis stosowanych skrótów}
 \begin{description}
+  \item[AMD-V] AMD Virtualization
+  \item[CPU] Central Processing Unit, procesor
+  \item[CV] Coefficient of Variation, współczynnik zmienności
+  \item[ICMP] Internet Control Message Protocol
   \item[KVM] Kernel-based Virtual Machine
+  \item[LUKS] Linux Unified Key Setup
+  \item[LVM] Logical Volume Manager
   \item[LXC] Linux Containers
+  \item[NAT] Network Address Translation
+  \item[NVMe] Non-Volatile Memory Express
+  \item[OLTP] Online Transaction Processing
+  \item[p95] 95. percentyl czasu odpowiedzi
+  \item[QEMU] Quick Emulator
+  \item[QPS] Queries Per Second, liczba zapytań na sekundę
+  \item[RTT] Round-Trip Time, czas odpowiedzi w sieci
   \item[SQL] Structured Query Language
+  \item[TPS] Transactions Per Second, liczba transakcji na sekundę
+  \item[vCPU] Virtual CPU, wirtualny procesor
+  \item[VT-x] Intel Virtualization Technology
 \end{description}
 
 \chapter*{Załącznik 5. Konfiguracje i skrypty testowe}
 \addcontentsline{toc}{chapter}{Załącznik 5. Konfiguracje i skrypty testowe}
-Pliki konfiguracyjne i skrypty (pełne listingi).
+
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true}
+
+\section*{Skrypt pomiarowy \texttt{run\_all.sh}}
+\listingifexists[language=bash]{listings/run_all.sh}
+
+\section*{Skrypt generujący tabele wyników}
+\listingifexists[language=Python]{listings/make_tables.py}
+
+\section*{Konfiguracja serwera MySQL}
+\listingifexists{listings/bench.cnf}
+
+\section*{Obraz Docker}
+\listingifexists{listings/Dockerfile}
+
+\section*{Ograniczenia zasobów usługi w wariancie HOST}
+\listingifexists{listings/mysql-override.conf}
+
+\section*{Konfiguracja kontenera LXC}
+\listingifexists{listings/lxc-config}
+
+\section*{Konfiguracja maszyny wirtualnej KVM}
+\listingifexists{listings/kvm-user-data}
+\listingifexists[language=XML]{listings/kvm-domain.xml}
+
+\endgroup
 
 \chapter*{Załącznik 6. Szczegółowe wyniki pomiarów}
 \addcontentsline{toc}{chapter}{Załącznik 6. Szczegółowe wyniki pomiarów}
-Pełne tabele wyników.
+
+Tabele zawierają wyniki wszystkich rund pomiarowych, w kolejności wariantów HOST, KVM, LXC, Docker i Docker (sieć hosta). Dla każdego uruchomienia podano przepustowość (TPS), liczbę zapytań na sekundę (QPS), 95. percentyl czasu odpowiedzi (p95), średni czas odpowiedzi oraz temperaturę procesora w stopniach Celsjusza.
+
+\inputifexists{generated/raw-rw-1m}
+\inputifexists{generated/raw-ro-1m}
+\inputifexists{generated/raw-rw-big}
+\inputifexists{generated/raw-ro-big-special}
+\inputifexists{generated/raw-ro-big-uniform}
 
 % ---------- Streszczenia (na końcu) ----------
 \chapter*{Streszczenie w języku polskim}
 \addcontentsline{toc}{chapter}{Streszczenie w języku polskim}
-Treść streszczenia po polsku.
-
+W większości scenariuszy LXC i Docker w trybie sieci hosta uzyskały przepustowość zbliżoną do HOST. Dla LXC w obciążeniu tylko odczytowym na dużym zbiorze z rozkładem \texttt{special} odnotowano spadek o około 2,1\% przy niewielkiej zmienności wyników. Docker w sieci mostkowej uzyskał przepustowość niższą od HOST o 4,4--15,2\%, a KVM o około 45--53\%.
 \begin{otherlanguage}{english}
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Streszczenie w języku angielskim}
-Abstract in English.
 
-\textbf{Keywords:} keyword1, keyword2, keyword3
+In most scenarios, LXC and Docker with host networking achieved throughput close to HOST. For LXC, the read-only workload on the large dataset with the \texttt{special} access distribution showed a decrease of approximately 2.1\%, with low variability across runs. Docker with bridge networking achieved throughput 4.4--15.2\% lower than HOST, while KVM achieved approximately 45--53\% lower throughput.
+
+\medskip
+\noindent\textbf{Keywords:} virtualization, MySQL, KVM, LXC, Docker, performance
+
 \end{otherlanguage}
 
 \chapter*{Słowa kluczowe}
 \addcontentsline{toc}{chapter}{Słowa kluczowe}
-wirtualizacja, MySQL, KVM, LXC, Docker
+wirtualizacja, MySQL, KVM, LXC, Docker, wydajność
 
 \end{document}

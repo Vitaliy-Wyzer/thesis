@@ -1,0 +1,16 @@
+lxc.include = /usr/share/lxc/config/common.conf
+lxc.arch = amd64
+lxc.uts.name = mysql-lxc
+lxc.rootfs.path = dir:/var/lib/lxc/mysql-lxc/rootfs
+lxc.net.0.type = veth
+lxc.net.0.link = lxcbr0
+lxc.net.0.flags = up
+lxc.net.0.ipv4.address = 10.0.3.50/24
+lxc.net.0.ipv4.gateway = 10.0.3.1
+lxc.cgroup2.cpuset.cpus = 4-7
+lxc.cgroup2.memory.max = 6G
+lxc.cgroup2.memory.swap.max = 0
+lxc.mount.entry = /srv/bench/lxc/data var/lib/mysql none bind,create=dir 0 0
+lxc.mount.entry = /srv/bench/bench.cnf etc/mysql/mysql.conf.d/zz-bench.cnf none bind,create=file 0 0
+lxc.init.cmd = /usr/sbin/mysqld --user=mysql --bind-address=0.0.0.0
+lxc.signal.halt = SIGTERM

@@ -5,12 +5,25 @@ Rozdział przedstawia ogólny kontekst pracy: problematykę wirtualizacji, jej r
 
 \section{Wprowadzenie do problematyki i zastosowania wirtualizacji}
 % Ogólne informacje o temacie, historia, zakres zastosowań.
-Wirtualizacja serwera polega na tworzeniu wielu izolowanych serwerów wirtualnych na jednym fizycznym serwerze i rozdzieleniu jego zasobów.
-Takie podejście umożliwia równoległe uruchomienie niezależnych systemów i usług, zwiększa bezpieczeństwo oraz ogranicza zależność od sprzętu. Jednak wadą wirtualizacji jest narzut wydajnościowy.
 
-Możliwość wirtualizacji zależy między innymi od architektury komputera.
-W 1974 roku Gerald Popek i Robert Goldberg przedstawili formalny model architektury oraz warunki wystarczające do utworzenia monitora maszyn wirtualnych~\cite{popek1974}.
-Autorzy określili trzy główne wymagania dla wirtualizacji: identyczne działanie programów jak na sprzęcie, pełna kontrola nad zasobami oraz wydajne działanie.
+Wirtualizacja serwera polega na tworzeniu wielu izolowanych serwerów wirtualnych na jednym fizycznym serwerze i rozdzieleniu jego zasobów. Takie podejście umożliwia równoległe uruchomienie niezależnych systemów i usług oraz zwiększa izolację między nimi. Jednocześnie wirtualizacja wiąże się z narzutem wydajnościowym.
+
+Możliwość wirtualizacji zależy między innymi od architektury komputera. W 1974 roku Gerald Popek i Robert Goldberg przedstawili formalny model architektury oraz warunki wystarczające do utworzenia monitora maszyn wirtualnych~\cite{popek1974}. Autorzy określili trzy główne wymagania dla wirtualizacji: identyczne działanie programów jak na sprzęcie, pełną kontrolę nad zasobami oraz wydajne działanie.
+
+Idea wirtualizacji rozwinęła się w latach 60. i 70. XX wieku w systemach mainframe firmy IBM. Systemy CP-40, CP-67 oraz VM/370 pozwalały uruchamiać na jednym komputerze mainframe wiele wirtualnych maszyn. Creasy opisał VM/370 jako system podziału czasu, w którym pojedynczy fizyczny komputer mógł obsługiwać wielu użytkowników i wiele niezależnych środowisk~\cite{creasy1981}.
+
+Początkowo wirtualizacja była kojarzona przede wszystkim z dużymi komputerami mainframe. W kolejnych dekadach zainteresowanie tą technologią rozszerzyło się na architekturę x86. Klasyczna architektura x86 nie spełniała jednak warunków Popeka i Goldberga, ponieważ część instrukcji wrażliwych nie była instrukcjami uprzywilejowanymi i wykonana w trybie użytkownika nie powodowała wyjątku, który monitor maszyn wirtualnych mógłby przechwycić~\cite{uhlig2005}. Problem ten prowadził do stosowania rozwiązań programowych, w tym parawirtualizacji, wymagającej modyfikacji systemu operacyjnego gościa. Przykładem takiego podejścia był Xen, który umożliwiał współdzielenie sprzętu przez wiele systemów operacyjnych przy zachowaniu izolacji i ograniczonego narzutu wydajnościowego~\cite{barham2003}.
+
+Kolejnym etapem rozwoju było wprowadzenie sprzętowego wsparcia wirtualizacji w procesorach x86. Rozszerzenie Intel VT-x dodało tryb gościa, mechanizm przełączania stanu procesora oraz informowanie o powodach wyjścia z tego trybu, co ułatwiło budowę monitorów maszyn wirtualnych i ograniczyło potrzebę stosowania bardziej złożonych rozwiązań programowych~\cite{uhlig2005}. Podobne rozszerzenie, AMD-V, wprowadziła firma AMD. Na tym fundamencie powstało KVM, czyli podsystem jądra Linuksa, który pozwala tworzyć i uruchamiać maszyny wirtualne jako procesy systemu~\cite{kivity2007}.
+
+Równolegle rozwijała się konteneryzacja. W przeciwieństwie do maszyny wirtualnej kontener nie uruchamia własnego jądra, lecz korzysta z jądra systemu hosta. Izolację procesów zapewniają mechanizmy jądra Linuksa, przede wszystkim przestrzenie nazw oraz grupy kontrolne. Przestrzenie nazw ograniczają widoczność zasobów, takich jak system plików, procesy czy interfejsy sieciowe, natomiast grupy kontrolne umożliwiają ograniczanie i rozliczanie zużycia procesora oraz pamięci. Narzędzia LXC i Docker korzystają z tych mechanizmów, ale różnią się sposobem zarządzania kontenerami i obrazami~\cite{namespaces7,cgroups7,docker-run}.
+
+Wirtualizację stosuje się m.in. do konsolidacji serwerów, tworzenia izolowanych środowisk testowych i w usługach chmurowych, w których użytkownicy otrzymują zasoby w postaci maszyn wirtualnych lub kontenerów~\cite{felter2015}.
 
 \section{Wirtualizacja serwerów baz danych}
-Dlaczego bazy danych w środowiskach zwirtualizowanych są osobnym zagadnieniem.
+
+Serwery baz danych są szczególnie wrażliwe na sposób przydzielania zasobów, ponieważ jednocześnie korzystają z procesora, pamięci operacyjnej, dysku oraz sieci. Na jednym komputerze można uruchomić kilka instancji MySQL. Takie instancje współdzielą te same zasoby, dlatego zwiększone obciążenie jednej z nich może wpływać na wydajność pozostałych. Dokumentacja MySQL opisuje możliwość uruchamiania wielu instancji serwera na jednym komputerze~\cite{mysqlmultiinstance}.
+
+Wirtualizacja może ograniczyć wzajemne oddziaływanie usług poprzez izolację zasobów. Maszyna wirtualna lub kontener może otrzymać określoną część procesora, pamięci oraz miejsca na dysku. Jednocześnie warstwa wirtualizacji wprowadza dodatkowy narzut, szczególnie w operacjach wejścia-wyjścia i komunikacji sieciowej. Felter i in. porównali wydajność środowisk natywnych, kontenerów Docker oraz maszyn wirtualnych KVM, w tym również obciążenia MySQL generowanego przez sysbench~\cite{felter2015}. % TODO: po przeczytaniu pracy dopisać jedno zdanie o jej wynikach
+
+Koszt warstwy wirtualizacji zależy od sprzętu i konfiguracji, dlatego w pracy zmierzono go dla MySQL w pięciu wariantach na jednym komputerze: HOST, KVM, LXC oraz Docker w sieci mostkowej i w trybie sieci hosta.

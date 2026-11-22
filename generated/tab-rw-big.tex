@@ -1,0 +1,18 @@
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Podsumowanie wyników: \texttt{oltp\_read\_write}, zbiór duży (8$\times$4\,000\,000 wierszy), rozkład \texttt{special}}
+  \label{tab:wyn-rw-big}
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    Wariant & Rundy & TPS śr. & TPS min. & TPS maks. & CV [\%] & p95 [ms] & Różn. [\%] \\
+    \midrule
+    HOST & 3 & 642,3 & 575,2 & 682,0 & 9,1 & 22,65 & -- \\
+    KVM & 3 & 311,9 & 304,0 & 327,0 & 4,2 & 38,86 & \textminus{}51,4 \\
+    LXC & 3 & 611,1 & 558,0 & 656,7 & 8,1 & 24,88 & \textminus{}4,8 \\
+    Docker & 3 & 545,9 & 505,1 & 584,3 & 7,3 & 26,70 & \textminus{}15,0 \\
+    Docker (sieć hosta) & 3 & 661,7 & 634,0 & 711,1 & 6,5 & 22,45 & +3,0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

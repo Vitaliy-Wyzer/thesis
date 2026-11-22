@@ -4,10 +4,23 @@
 Rozdział podsumowuje wykonane prace, uzyskane wyniki i wnioski oraz wskazuje możliwości zastosowania i dalszego rozwoju rozwiązania.
 
 \section{Rezultaty pracy i wkład własny autora}
-Co zrobiono i jakie uzyskano wyniki, czy praca stanowi nowe ujęcie problemu, co autor uważa za własne osiągnięcia.
+
+W ramach pracy zaprojektowano i wykonano stanowisko do porównania pięciu wariantów uruchomienia serwera MySQL 8.4.13. Przygotowano konfiguracje środowisk, skrypt automatyzujący przebieg testów oraz skrypt generujący tabele wyników. Przeprowadzono pomiary w pięciu scenariuszach i porównano przepustowość oraz czas odpowiedzi z wariantem HOST.
+
+Wkład własny autora obejmuje przygotowanie stanowiska i procedury pomiarowej, opracowanie skryptów, wykonanie testów oraz analizę wyników z uwzględnieniem ograniczeń badania.
 
 \section{Wnioski i możliwości zastosowania rozwiązania}
-Wnioski z badań i sposób wykorzystania pracy.
+
+W większości scenariuszy LXC oraz Docker w trybie sieci hosta uzyskały przepustowość zbliżoną do HOST, a różnice były porównywalne z rozrzutem wyników między rundami. Wyjątkiem był LXC w obciążeniu tylko odczytowym na dużym zbiorze z rozkładem \texttt{special}, dla którego odnotowano przepustowość niższą od HOST o około 2,1\% przy niewielkim rozrzucie wyników. Docker w domyślnej sieci mostkowej uzyskał przepustowość niższą od HOST o 4,4--15,2\%. Sama obecność mostu i interfejsów wirtualnych nie wystarcza do wyjaśnienia tej różnicy, ponieważ LXC również korzysta z pary interfejsów veth i mostu, a uzyskał wyniki zbliżone do HOST. Maszyna wirtualna KVM uzyskała przepustowość niższą od HOST o około 45--53\% we wszystkich scenariuszach. Jako możliwe przyczyny wskazano dłuższe opóźnienie wirtualnej sieci oraz dodatkowy koszt ścieżki zapisu, ale udziału poszczególnych składowych tego narzutu nie wyznaczono.
+
+Opracowane stanowisko i skrypty można wykorzystać do powtórzenia porównania na innym sprzęcie lub po zmianie konfiguracji. Uzyskane wyniki mogą stanowić punkt odniesienia dla podobnych wdrożeń na pojedynczym komputerze, ale nie powinny być bezpośrednio przenoszone na środowiska serwerowe.
 
 \section{Możliwości dalszego rozwoju}
-Dyskusja nad dalszym rozwojem pracy.
+
+Przede wszystkim warto rozdzielić składowe narzutu w KVM i w Dockerze w sieci mostkowej. 
+Opóźnienie sieciowe można zmierzyć bezpośrednio dla pojedynczego wątku i zapytania punktowego, a wpływ synchronizacji dzienników sprawdzić, osłabiając ustawienia trwałości transakcji w maszynie wirtualnej i na hoście. 
+W Dockerze można zweryfikować, czy za publikowanie portu odpowiada pośredniczący proces.
+
+Poza tym można rozszerzyć zakres pomiarów: uwzględnić obciążenie odczytowo-zapisowe z rozkładem \texttt{uniform}, zwiększyć liczbę rund, aby umożliwić uszeregowanie wariantów o zbliżonych wynikach, mierzyć wykorzystanie procesora i pamięci oraz sprawdzić inne liczby połączeń klienckich i inne konfiguracje maszyny wirtualnej.
+
+Wreszcie badanie można powtórzyć na sprzęcie serwerowym i z klientem działającym na osobnym komputerze, co pozwoliłoby ocenić wpływ rzeczywistej sieci.

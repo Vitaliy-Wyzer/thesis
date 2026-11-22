@@ -1,0 +1,28 @@
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Wyniki surowe: \texttt{oltp\_read\_only}, zbiór duży (8$\times$4\,000\,000 wierszy), rozkład \texttt{special}}
+  \label{tab:raw-ro-big-special}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Wariant & Runda & TPS & QPS & p95 [ms] & śr. [ms] & T [$^{\circ}$C] \\
+    \midrule
+    HOST & 1 & 1747,59 & 27\,961,47 & 5,88 & 4,58 & 55 \\
+    HOST & 2 & 1749,22 & 27\,987,49 & 5,77 & 4,57 & 53 \\
+    HOST & 3 & 1754,05 & 28\,064,84 & 5,77 & 4,56 & 54 \\
+    KVM & 1 & 854,04 & 13\,664,69 & 11,87 & 9,36 & 54 \\
+    KVM & 2 & 859,06 & 13\,745,00 & 11,65 & 9,31 & 53 \\
+    KVM & 3 & 870,50 & 13\,927,95 & 11,45 & 9,19 & 54 \\
+    LXC & 1 & 1705,17 & 27\,282,73 & 5,99 & 4,69 & 53 \\
+    LXC & 2 & 1706,13 & 27\,298,03 & 5,99 & 4,69 & 53 \\
+    LXC & 3 & 1727,56 & 27\,640,99 & 5,88 & 4,63 & 53 \\
+    Docker & 1 & 1516,40 & 24\,262,37 & 8,28 & 5,27 & 55 \\
+    Docker & 2 & 1611,70 & 25\,787,17 & 7,43 & 4,96 & 55 \\
+    Docker & 3 & 1698,75 & 27\,180,03 & 6,09 & 4,71 & 56 \\
+    Docker (sieć hosta) & 1 & 1744,13 & 27\,906,12 & 5,77 & 4,58 & 53 \\
+    Docker (sieć hosta) & 2 & 1749,40 & 27\,990,33 & 5,77 & 4,57 & 53 \\
+    Docker (sieć hosta) & 3 & 1749,37 & 27\,989,94 & 5,77 & 4,57 & 54 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

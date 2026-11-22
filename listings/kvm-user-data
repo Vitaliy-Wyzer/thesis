@@ -1,0 +1,33 @@
+#cloud-config
+users:
+  - name: bench
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: false
+    plain_text_passwd: bench
+ssh_pwauth: true
+write_files:
+  - path: /etc/mysql/mysql.conf.d/zz-bench.cnf
+    content: |
+      [mysqld]
+      innodb_buffer_pool_size = 3G
+      innodb_flush_method = O_DIRECT
+      innodb_flush_log_at_trx_commit = 1
+      sync_binlog = 1
+      innodb_redo_log_capacity = 2G
+      max_connections = 200
+  - path: /etc/mysql/mysql.conf.d/zz-net.cnf
+    content: |
+      [mysqld]
+      bind-address = 0.0.0.0
+  - path: /root/init.sql
+    content: |
+      CREATE DATABASE sbtest;
+      CREATE USER 'sbtest'@'%' IDENTIFIED BY 'sbtest';
+      GRANT ALL ON sbtest.* TO 'sbtest'@'%';
+package_update: true
+packages:
+  - mysql-server=8.4.13-0ubuntu0.26.04.2
+runcmd:
+  - systemctl restart mysql
+  - mysql < /root/init.sql
