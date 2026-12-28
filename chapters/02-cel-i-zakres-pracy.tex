@@ -1,7 +1,7 @@
 \chapter{Cel i zakres pracy}
 \label{chap:cel}
 
-W rozdziale sformułowano problem inżynierski, cele części teoretycznej i praktycznej oraz zakres projektu wraz z kryteriami jego oceny.
+W rozdziale sformułowano problem inżynierski, cele części teoretycznej i praktycznej oraz zakres badań wraz z kryteriami oceny.
 
 \section{Sformułowanie problemu inżynierskiego}
 
@@ -11,21 +11,24 @@ Problemem inżynierskim pracy jest zatem przygotowanie stanowiska, na którym te
 
 \section{Cel części teoretycznej i praktycznej}
 
-Celem pracy jest zaprojektowanie i wykonanie stanowiska badawczego oraz wyznaczenie na jego podstawie narzutu wydajnościowego, jaki wprowadzają maszyna wirtualna KVM oraz kontenery LXC i Docker w porównaniu z uruchomieniem serwera MySQL bezpośrednio w systemie hosta.
+Celem pracy jest przygotowanie stanowiska badawczego oraz wyznaczenie na jego podstawie narzutu wydajnościowego, jaki wprowadzają maszyna wirtualna KVM oraz kontenery LXC i Docker w porównaniu z uruchomieniem serwera MySQL bezpośrednio w systemie hosta.
 
 Cel części teoretycznej obejmuje opis mechanizmów wirtualizacji i konteneryzacji istotnych dla pracy serwera bazy danych, czyli monitora maszyn wirtualnych, izolacji zasobów w jądrze systemu oraz ścieżek komunikacji sieciowej i dostępu do dysku. Opis ten ma umożliwić wyjaśnienie różnic między wynikami pomiarów i jest przedstawiony w rozdziale~\ref{chap:podstawy}.
 
 Cel części praktycznej obejmuje przygotowanie pięciu środowisk z jednakowym serwerem MySQL, konfiguracją i przydziałem zasobów, zautomatyzowanej procedury pomiarowej oraz zestawu wyników wraz z analizą porównawczą. Wyniki i ich analizę przedstawiono w rozdziale~\ref{chap:testy}.
 
-\section{Zakres projektu i kryteria jego oceny}
+\section{Zakres badań i kryteria oceny}
 \label{sec:kryteria}
 
-Projekt obejmuje pięć wariantów uruchomienia serwera MySQL~8.4.13 na jednym komputerze: bezpośrednio w systemie hosta (HOST), w maszynie wirtualnej KVM, w kontenerze LXC oraz w kontenerze Docker w domyślnej sieci mostkowej i w trybie sieci hosta. 
-Wydajność mierzono za pomocą testów OLTP narzędzia sysbench, w obciążeniu odczytowo-zapisowym i tylko odczytowym, na zbiorze mieszczącym się w puli buforów oraz na zbiorze od niej większym. 
-Poza zakresem pracy pozostały inne systemy zarządzania bazami danych, inne monitory maszyn wirtualnych, orkiestracja kontenerów, wysoka dostępność oraz ocena bezpieczeństwa.
+Badania obejmują pięć wariantów uruchomienia serwera MySQL~8.4.13 na jednym komputerze: bezpośrednio w systemie hosta (HOST), w maszynie wirtualnej KVM, w kontenerze LXC oraz w kontenerze Docker w domyślnej sieci mostkowej i w trybie sieci hosta. 
+Kryteria doboru wariantów omówiono w podrozdziale~\ref{sec:porownanie}.
+Wydajność mierzono za pomocą testów OLTP narzędzia sysbench, w obciążeniu obejmującym operacje odczytu i zapisu oraz wyłącznie operacje odczytu, na zbiorze mieszczącym się w puli buforów oraz na zbiorze od niej większym. 
+W pracy nie uwzględniono innych systemów zarządzania bazami danych (SZBD) ani innych monitorów maszyn wirtualnych. Poza porównaniem pozostały również orkiestracja kontenerów, wysoka dostępność oraz ocena bezpieczeństwa.
+
+Pomiary wykonywano w seriach pomiarowych. Serią pomiarową nazywa się w pracy jednokrotne wykonanie pomiaru dla każdego z pięciu wariantów, w losowej kolejności.
 
 Przyjęto cztery kryteria oceny. 
 Pierwsze dotyczy porównywalności warunków: we wszystkich środowiskach przyjęto tę samą wersję serwera, konfigurację MySQL oraz przydział procesora i pamięci. Zakres weryfikacji tych ustawień opisano w podrozdziale~\ref{sec:skrypty}. 
-Drugie dotyczy powtarzalności: zmienność wyników między rundami powinna być na tyle mała, by dało się odróżnić różnice między środowiskami. 
-Trzecie dotyczy narzutu: w każdym scenariuszu wyznacza się różnicę przepustowości i czasu odpowiedzi p95 względem HOST. 
-Czwarte dotyczy wyjaśnialności: obserwowane różnice powinny dać się powiązać z mechanizmami opisanymi w rozdziale~\ref{chap:podstawy} lub, jeśli nie da się tego potwierdzić pomiarem, zostać przedstawione jako przypuszczenie. Ocenę względem tych kryteriów przedstawiono w podrozdziale~\ref{sec:ocena-zalozen}.
+Drugie dotyczy powtarzalności: zmienność wyników między seriami pomiarowymi powinna być na tyle mała, by dało się odróżnić różnice między środowiskami. 
+Trzecie dotyczy narzutu: dla każdego scenariusza badawczego wyznacza się względną zmianę przepustowości (liczby transakcji na sekundę, TPS) oraz porównuje się 95. percentyl czasu odpowiedzi serwera (p95), czyli wartość, której nie przekracza 95\% czasów realizacji transakcji, w środowiskach zwirtualizowanych z wartościami uzyskanymi w środowisku natywnym (HOST). 
+Czwarte kryterium dotyczy interpretacji wyników badań. Obserwowane różnice powinny zostać wyjaśnione na podstawie mechanizmów opisanych w rozdziale~\ref{chap:podstawy}. Jeżeli przyczyn tych różnic nie można jednoznacznie potwierdzić na podstawie przeprowadzonych pomiarów, proponowane wyjaśnienia należy przedstawić jako hipotezy. Ocenę względem tych kryteriów przedstawiono w podrozdziale~\ref{sec:ocena-zalozen}.

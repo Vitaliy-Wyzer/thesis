@@ -1,18 +1,33 @@
-\chapter{Testy i ocena zastosowanych rozwiązań}
+\chapter{Badania eksperymentalne i ocena zastosowanych rozwiązań}
 \label{chap:testy}
 
-Rozdział przedstawia metodykę pomiarów, scenariusze testowe, wyniki oraz ich analizę porównawczą i ocenę spełnienia założeń projektu.
+Rozdział przedstawia metodykę pomiarów, scenariusze testowe, wyniki oraz ich analizę porównawczą i ocenę spełnienia założeń badawczych.
 
 \section{Metodyka pomiarów i warunki porównania}
 \label{sec:metodyka}
 
-Pomiary wykonywano w rundach, uruchamiając badane warianty sekwencyjnie. W każdej rundzie skrypt losował ich kolejność za pomocą polecenia \texttt{shuf}. Losowanie miało ograniczyć systematyczny wpływ stopniowych zmian temperatury i stanu zasilania komputera na wyniki poszczególnych wariantów.
+Pomiary wykonywano w seriach pomiarowych, uruchamiając badane warianty sekwencyjnie. W każdej serii pomiarowej skrypt losował ich kolejność za pomocą polecenia \texttt{shuf}. Losowanie miało ograniczyć systematyczny wpływ stopniowych zmian temperatury i stanu zasilania komputera na wyniki poszczególnych wariantów.
 
-Przed każdym pomiarem wykonywano operację \texttt{drop\_caches}, a następnie przeprowadzano 30-sekundową fazę rozgrzewania bazy. Rozgrzewanie służyło ograniczeniu wpływu początkowego zapełniania pamięci podręcznych na wynik właściwego pomiaru. Test pomiarowy trwał 60~s, a po jego zakończeniu następowała 20-sekundowa przerwa. Wyników fazy rozgrzewania nie uwzględniano w zestawieniach. Dla obciążenia odczytowo-zapisowego na zbiorze podstawowym wykonano pięć rund, natomiast dla obciążenia tylko odczytowego na zbiorze podstawowym oraz wszystkich scenariuszy na dużym zbiorze wykonano po trzy rundy. Scenariusze przedstawiono w podrozdziale~\ref{sec:scenariusze}, a przygotowanie stanu maszyny opisano w podrozdziale~\ref{sec:skrypty}.
+Przed każdym pomiarem wykonywano operację
+\texttt{drop\_caches}, umożliwiającą zwolnienie
+pamięci podręcznej jądra systemu Linux w celu
+ograniczenia wpływu wcześniejszych pomiarów.
+Operacja ta nie powoduje wyczyszczenia puli
+buforów InnoDB.
+Następnie przeprowadzano 30-sekundową fazę
+wstępnego obciążenia serwera baz danych.
+Generator obciążenia pracował z ośmioma wątkami klienckimi. 
+Wykonywanie procesu sysbench ograniczono poleceniem \texttt{taskset} do CPU 8--11, 
+zgodnie z podziałem zasobów przedstawionym na rysunku~\ref{fig:architektura}. 
+Dla każdego uruchomienia rejestrowano przepustowość wyrażoną liczbą transakcji 
+na sekundę (TPS) oraz 95. percentyl czasu odpowiedzi (p95), 
+czyli wartość, której nie przekraczało 95\% zarejestrowanych 
+czasów realizacji transakcji. 
+Zapisywano także liczbę zapytań na sekundę, 
+średni czas odpowiedzi i temperaturę procesora; 
+wartości te zamieszczono wśród wyników surowych w załączniku~5.
 
-Generator obciążenia pracował z ośmioma wątkami klienckimi. Wykonywanie procesu sysbench ograniczono poleceniem \texttt{taskset} do CPU 8--11, zgodnie z podziałem zasobów przedstawionym na diagramie~\ref{dia:architektura}. Dla każdego uruchomienia rejestrowano przepustowość wyrażoną liczbą transakcji na sekundę (TPS) oraz 95. percentyl czasu odpowiedzi (p95), czyli wartość, której nie przekraczało 95\% zarejestrowanych czasów realizacji transakcji. Zapisywano także liczbę zapytań na sekundę, średni czas odpowiedzi i temperaturę procesora; wartości te zamieszczono wśród wyników surowych w załączniku~6.
-
-Wyniki grupowano według wariantu i scenariusza. Dla TPS wyznaczano średnią arytmetyczną z rund, wartość minimalną i maksymalną oraz współczynnik zmienności CV, czyli stosunek odchylenia standardowego do średniej, wyrażony w procentach. Dla p95 podawano średnią arytmetyczną z wartości uzyskanych w poszczególnych rundach, a nie percentyl obliczony ze wspólnego zbioru wszystkich transakcji.
+Wyniki grupowano według wariantu i scenariusza. Dla TPS wyznaczano średnią arytmetyczną z serii pomiarowych, wartość minimalną i maksymalną oraz współczynnik zmienności CV, czyli stosunek odchylenia standardowego do średniej, wyrażony w procentach. Dla p95 podawano średnią arytmetyczną z wartości uzyskanych w poszczególnych seriach pomiarowych, a nie percentyl obliczony ze wspólnego zbioru wszystkich transakcji.
 
 Punktem odniesienia był wariant HOST. Narzut wirtualizacji określano zgodnie ze wzorem~\eqref{eq:narzut}, w którym \(W_{\mathrm{host}}\) oznacza średnią przepustowość wariantu HOST, a \(W_{\mathrm{wirt}}\) średnią przepustowość badanego wariantu:
 \begin{equation}
@@ -26,7 +41,7 @@ Dodatnia wartość \(N\) oznaczała spadek przepustowości względem HOST, natom
 \((W_{\mathrm{wirt}} - W_{\mathrm{host}}) / W_{\mathrm{host}} \cdot 100\%\).
 Wartość ujemna w tej kolumnie oznaczała zatem przepustowość niższą niż w środowisku referencyjnym. Dla p95 podawano wartości średnie bez różnicy względnej; wyższa wartość oznaczała dłuższy czas odpowiedzi.
 
-Liczba od trzech do pięciu rund stanowiła małą próbę. Obliczone statystyki służyły opisowi wyników i ich powtarzalności na badanym stanowisku, a nie wykazaniu istotności statystycznej różnic między środowiskami. Różnice niewielkie względem zmienności wyników między rundami interpretowano ostrożnie i nie traktowano ich jako wystarczającej podstawy do wskazania przewagi danego wariantu. Ograniczenia metodyki omówiono w podrozdziale~\ref{sec:ograniczenia}.
+Liczba od trzech do pięciu serii pomiarowych stanowiła małą próbę. Obliczone statystyki służyły opisowi wyników i ich powtarzalności na badanym stanowisku, a nie wykazaniu istotności statystycznej różnic między środowiskami. Różnice niewielkie względem zmienności wyników między seriami pomiarowymi interpretowano ostrożnie i nie traktowano ich jako wystarczającej podstawy do wskazania przewagi danego wariantu. Ograniczenia metodyki omówiono w podrozdziale~\ref{sec:ograniczenia}.
 
 \section{Scenariusze testowe i mierzone parametry}
 \label{sec:scenariusze}
@@ -35,12 +50,13 @@ Wszystkie scenariusze wykorzystywały zestaw testów OLTP narzędzia sysbench i 
 
 \begin{table}[H]
   \centering
+  \footnotesize
   \small
   \caption{Zestawienie scenariuszy testowych}
   \label{tab:scenariusze}
   \begin{tabular}{@{}llllr@{}}
     \toprule
-    Obciążenie & Zbiór danych & Rozkład & Tabela wyników & Rundy \\
+    Obciążenie & Zbiór danych & Rozkład & Tabela wyników & Liczba serii \\
     \midrule
     \texttt{oltp\_read\_write} & 8$\times$1\,000\,000 & \texttt{special} & \ref{tab:wyn-rw-1m} & 5 \\
     \texttt{oltp\_read\_only} & 8$\times$1\,000\,000 & \texttt{special} & \ref{tab:wyn-ro-1m} & 3 \\
@@ -55,69 +71,126 @@ Obciążenie \texttt{oltp\_read\_write} składa się z transakcji zawierających
 
 Zbiór podstawowy (8 tabel po 1\,000\,000 wierszy, około 2,0~GB) mieścił się w puli buforów InnoDB o rozmiarze 3~GB, więc po rozgrzaniu bazy odczyty obsługiwano głównie z pamięci. Zbiór duży (8 tabel po 4\,000\,000 wierszy, około 7,6~GB) był około 2,5 raza większy niż pula buforów, co umożliwiało odczyty z dysku w trakcie testu.
 
-O tym, jak często zapytania sięgały po dane spoza puli buforów, decydował także rozkład dostępu do wierszy. Rozkład \texttt{special} jest ustawieniem domyślnym narzędzia sysbench i kieruje większość odczytów do niewielkiej części wierszy. Rozkład \texttt{uniform} wybiera wiersze równomiernie z całego zbioru. W pojedynczych pomiarach kontrolnych w środowisku HOST, wykonanych po ponownym uruchomieniu serwera i bez fazy rozgrzewania, udział żądań stron wymagających odczytu z dysku wyniósł około 1,1\% dla rozkładu \texttt{special} i około 10,4\% dla rozkładu \texttt{uniform}. Wartości te wyznaczono ze zmiennych \texttt{Innodb\_buffer\_pool\_reads} i \texttt{Innodb\_buffer\_pool\_read\_requests} na podstawie jednego 60-sekundowego uruchomienia dla każdego rozkładu. Mają one zatem charakter orientacyjny i nie dotyczą pozostałych środowisk. Dla obciążenia odczytowo-zapisowego na dużym zbiorze zbadano tylko rozkład \texttt{special}.
+O tym, jak często zapytania sięgały po dane spoza puli buforów, 
+decydował także rozkład dostępu do wierszy. 
+Rozkład \texttt{special} jest ustawieniem domyślnym narzędzia sysbench i kieruje większość odczytów do niewielkiej części wierszy. 
+Rozkład \texttt{uniform} wybiera wiersze równomiernie z całego zbioru. W pojedynczych pomiarach kontrolnych w środowisku HOST, 
+wykonanych po ponownym uruchomieniu serwera i bez fazy wstępnego obciążenia serwera baz danych, udział żądań stron wymagających odczytu z dysku wyniósł około 1,1\% 
+dla rozkładu \texttt{special} i około 10,4\% dla rozkładu \texttt{uniform}. Wartości te wyznaczono ze zmiennych \texttt{Innodb\_buffer\_pool\_reads} i \texttt{Innodb\_buffer\_pool\_read\_requests} na podstawie jednego 60-sekundowego uruchomienia dla każdego rozkładu. Mają one zatem charakter orientacyjny i nie dotyczą pozostałych środowisk. Dla obciążenia obejmującego operacje odczytu i zapisu na dużym zbiorze zbadano tylko rozkład \texttt{special}.
 
 W każdym uruchomieniu mierzono przepustowość (TPS) i 95. percentyl czasu odpowiedzi (p95), które stanowią podstawę porównania w podrozdziale~\ref{sec:wyniki}. Dodatkowo rejestrowano liczbę zapytań na sekundę, średni czas odpowiedzi oraz temperaturę procesora.
 
 \section{Wyniki pomiarów wydajności}
 \label{sec:wyniki}
 
-Szczegółowe wyniki wszystkich rund zamieszczono w załączniku~6.
+Szczegółowe wyniki wszystkich serii pomiarowych zamieszczono w załączniku~5.
 
 \subsection{Zbiór podstawowy}
-Wyniki dla obciążenia odczytowo-zapisowego przedstawia tabela~\ref{tab:wyn-rw-1m}, a dla obciążenia tylko odczytowego tabela~\ref{tab:wyn-ro-1m}.
+Wyniki dla obciążenia obejmującego operacje odczytu i zapisu przedstawia tabela~\ref{tab:wyn-rw-1m}, a dla obciążenia obejmującego wyłącznie operacje odczytu tabela~\ref{tab:wyn-ro-1m}.
 
 \input{generated/tab-rw-1m}
 
-W obciążeniu odczytowo-zapisowym średnia przepustowość LXC była niższa od HOST o 0,8\%, a wariantu Docker (sieć hosta) wyższa o 0,5\%; Docker i KVM uzyskały wyniki niższe odpowiednio o 10,6\% i 53,1\%. Najwyższą wartość p95 odnotowano dla KVM: 28,80~ms.
+W obciążeniu obejmującym operacje odczytu i zapisu średnia przepustowość LXC była niższa od HOST o 0,8\%, a wariantu Docker (sieć hosta) wyższa o 0,5\%; Docker i KVM uzyskały wyniki niższe odpowiednio o 10,6\% i 53,1\%. Najwyższą wartość p95 odnotowano dla KVM: 28,80~ms.
 
 \input{generated/tab-ro-1m}
 
-W obciążeniu tylko odczytowym HOST, LXC i Docker (sieć hosta) osiągnęły średnią przepustowość od 1784,1 do 1797,4~TPS, natomiast Docker uzyskał 1523,5~TPS, a KVM 946,0~TPS. Największą zmienność przepustowości odnotowano dla Dockera, ze współczynnikiem CV równym 14,8\%, podczas gdy w pozostałych wariantach nie przekraczał on 0,7\%.
+W obciążeniu obejmującym wyłącznie operacje odczytu HOST, LXC i Docker (sieć hosta) osiągnęły średnią przepustowość od 1784,1 do 1797,4~TPS, natomiast Docker uzyskał 1523,5~TPS, a KVM 946,0~TPS. Największą zmienność przepustowości odnotowano dla Dockera, ze współczynnikiem CV równym 14,8\%, podczas gdy w pozostałych wariantach nie przekraczał on 0,7\%.
+
+Porównanie przepustowości oraz 95. percentyla
+czasu odpowiedzi dla zbioru podstawowego
+przedstawiono na rysunku~\ref{fig:wyniki-podstawowy}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]
+        {figures/wykres-zbior-podstawowy.pdf}
+    \caption{Porównanie przepustowości i 95. percentyla czasu odpowiedzi dla zbioru podstawowego}
+    \label{fig:wyniki-podstawowy}
+\end{figure}
 
 \subsection{Zbiór duży}
+
 Wyniki dla zbioru o rozmiarze około 2,5 raza większym niż pula buforów przedstawiają tabele~\ref{tab:wyn-rw-big}, \ref{tab:wyn-ro-big-special} i~\ref{tab:wyn-ro-big-uniform}.
 
 \input{generated/tab-rw-big}
 
-W obciążeniu odczytowo-zapisowym z rozkładem \texttt{special} średnia przepustowość wariantu Docker (sieć hosta) wyniosła 661,7~TPS, a HOST 642,3~TPS, przy współczynnikach CV równych odpowiednio 6,5\% i 9,1\%. Wyniki LXC, Dockera i KVM były niższe od HOST odpowiednio o 4,8\%, 15,0\% i 51,4\%.
+W obciążeniu obejmującym operacje odczytu i zapisu z rozkładem \texttt{special} średnia przepustowość wariantu Docker (sieć hosta) wyniosła 661,7~TPS, a HOST 642,3~TPS, przy współczynnikach CV równych odpowiednio 6,5\% i 9,1\%. Wyniki LXC, Dockera i KVM były niższe od HOST odpowiednio o 4,8\%, 15,0\% i 51,4\%.
 
 \input{generated/tab-ro-big-special}
 
-W obciążeniu tylko odczytowym z rozkładem \texttt{special} HOST i Docker (sieć hosta) osiągnęły odpowiednio 1750,3 oraz 1747,6~TPS, przy współczynniku CV równym 0,2\% w obu wariantach. Średnia przepustowość LXC była niższa od HOST o 2,1\%, Dockera o 8,1\%, a KVM o 50,8\%.
+W obciążeniu obejmującym wyłącznie operacje odczytu z rozkładem \texttt{special} HOST i Docker (sieć hosta) osiągnęły odpowiednio 1750,3 oraz 1747,6~TPS, przy współczynniku CV równym 0,2\% w obu wariantach. Średnia przepustowość LXC była niższa od HOST o 2,1\%, Dockera o 8,1\%, a KVM o 50,8\%.
 
 \input{generated/tab-ro-big-uniform}
 
 Dla rozkładu \texttt{uniform} średnia przepustowość HOST, LXC, Dockera i wariantu Docker (sieć hosta) mieściła się w przedziale od 986,0 do 1061,9~TPS, natomiast KVM osiągnął 565,8~TPS. Największą zmienność przepustowości odnotowano dla HOST, ze współczynnikiem CV równym 15,7\%, a najmniejszą dla KVM: 0,2\%.
+Porównanie przepustowości oraz 95. percentyla
+czasu odpowiedzi dla dużego zbioru danych
+przedstawiono na rysunku~\ref{fig:wyniki-duzy}.
 
-\section{Analiza porównawcza i ocena spełnienia założeń projektu}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]
+        {figures/wykres-zbior-duzy.pdf}
+    \caption{Porównanie przepustowości i 95. percentyla czasu odpowiedzi dla dużego zbioru danych}
+    \label{fig:wyniki-duzy}
+\end{figure}
+
+\section{Analiza porównawcza i ocena spełnienia założeń badawczych}
 \label{sec:ocena-zalozen}
 
+
 \subsection{LXC i Docker w trybie sieci hosta}
-Warianty LXC i Docker (sieć hosta) uzyskały wyniki zbliżone do HOST. Różnice względem HOST mieściły się zwykle w granicach kilku procent, a w większości scenariuszy były porównywalne z rozrzutem wyników między rundami, dlatego nie wskazują one przewagi żadnego z tych wariantów. Wyjątkiem była przepustowość LXC w obciążeniu tylko odczytowym z rozkładem \texttt{special} na dużym zbiorze, niższa o 2,1\% przy niewielkiej zmienności (CV od 0,2\% do 0,7\%); jest to różnica odróżnialna od rozrzutu, ale niewielka. Wynik ten jest zgodny z założeniem, że kontenery korzystają z jądra systemu hosta i nie wprowadzają dodatkowej warstwy wirtualizacji sprzętu (podrozdział~\ref{sec:wirtualizacja}).
+Warianty LXC i Docker (sieć hosta) uzyskały wyniki zbliżone do HOST. 
+Różnice względem HOST mieściły się zwykle w granicach kilku procent, 
+a w większości scenariuszy były porównywalne z rozrzutem wyników między seriami pomiarowymi, dlatego nie wskazują one przewagi żadnego z tych wariantów. 
+Wyjątkiem była przepustowość LXC w obciążeniu obejmującym wyłącznie operacje odczytu z rozkładem \texttt{special} na dużym zbiorze, niższa o 2,1\% przy niewielkiej zmienności (CV od 0,2\% do 0,7\%); jest to różnica odróżnialna od rozrzutu, ale niewielka. Wynik ten jest zgodny z założeniem, że kontenery korzystają z jądra systemu hosta i nie wprowadzają dodatkowej warstwy wirtualizacji sprzętu (podrozdział~\ref{sec:wirtualizacja}).
 W trybie sieci hosta kontener Docker nie miał też odrębnej przestrzeni nazw sieci, co odpowiada brakowi różnic względem HOST.
 
 \subsection{Docker w domyślnej sieci mostkowej}
 W domyślnej sieci mostkowej przepustowość Dockera była niższa od HOST o 4,4\% do 15,2\%, w zależności od scenariusza, przy czym dla rozkładu \texttt{uniform} różnica mieściła się w rozrzucie wyników. Pomiar opóźnienia poleceniem \texttt{ping} nie wykazał różnicy między HOST (0,112~ms), LXC (0,121~ms) i adresem kontenera Docker w sieci mostkowej (0,103~ms), a LXC, który również łączył się przez parę interfejsów veth i most, uzyskał wyniki zbliżone do HOST. Sama obecność mostu i interfejsów wirtualnych nie wyjaśnia więc różnicy. Specyficzną cechą tego wariantu było natomiast połączenie z serwerem przez opublikowany port 3307 hosta, które wymaga translacji adresów, a w przypadku połączeń lokalnych może wymagać także pośredniczącego procesu. Jest to jedynie przypuszczenie, które nie zostało zweryfikowane w tej pracy.
 
-Dla obciążenia tylko odczytowego różnica względem HOST odpowiadała w przybliżeniu stałemu opóźnieniu rzędu 0,4~ms na transakcję: około 0,40~ms dla rozkładu \texttt{special} (4,97~ms wobec 4,57~ms) i około 0,35~ms dla rozkładu \texttt{uniform} (8,11~ms wobec 7,76~ms), przy czym czasy te oszacowano jako iloraz liczby wątków i przepustowości. Taki stały narzut stanowi mniejszy ułamek dłuższej transakcji, co jest zgodne z mniejszą względną różnicą w scenariuszu z częstszymi odczytami z dysku.
+Dla obciążenia obejmującego wyłącznie operacje odczytu na dużym zbiorze danych różnica względem HOST odpowiadała w przybliżeniu stałemu opóźnieniu rzędu 0,4~ms na transakcję: 
+około 0,40~ms dla rozkładu \texttt{special} (4,97~ms wobec 4,57~ms) 
+i około 0,35~ms dla rozkładu \texttt{uniform} (8,11~ms wobec 7,76~ms), 
+przy czym czasy te oszacowano jako iloraz liczby wątków i przepustowości. 
+Taki stały narzut stanowi mniejszy ułamek dłuższej transakcji, 
+co jest zgodne z mniejszą względną różnicą w scenariuszu z częstszymi odczytami z dysku.
 
 \subsection{KVM}
-Wariant KVM uzyskał przepustowość niższą od HOST o 45--53\% we wszystkich scenariuszach, przy bardzo małej zmienności wyników między rundami (CV od 0,2\% do 5,3\%), więc różnica ta jest wyraźnie odróżnialna od rozrzutu.
+Wariant KVM uzyskał przepustowość niższą od HOST o 45--53\% we wszystkich scenariuszach, przy stosunkowo małej zmienności wyników między seriami pomiarowymi (CV od 0,2\% do 5,3\%), więc różnica ta jest wyraźnie odróżnialna od rozrzutu.
 
 Pomiar opóźnienia poleceniem \texttt{ping} (protokół ICMP, 200 pakietów w odstępach 0,2~s, z CPU 8--11) wykazał średni czas odpowiedzi (RTT) równy 0,112~ms do HOST i 0,583~ms do maszyny wirtualnej. Pomiar dotyczył bezczynnego celu i protokołu ICMP, a nie ruchu MySQL, i mógł obejmować czas wybudzania wirtualnych procesorów, dlatego traktowano go wyłącznie jako wskazanie, że wirtualna sieć jest wolniejsza, a nie jako dokładny koszt jednego zapytania.
 
-Ponieważ generator obciążenia działał na ośmiu wątkach, z których każdy wysyłał kolejne polecenie dopiero po otrzymaniu odpowiedzi, czas jednej transakcji można oszacować jako iloraz liczby wątków i przepustowości (prawo Little'a). Dla obciążenia tylko odczytowego na dużym zbiorze czas ten wynosił 4,57~ms dla HOST i 9,29~ms dla KVM przy rozkładzie \texttt{special} oraz 7,76~ms i 14,14~ms przy rozkładzie \texttt{uniform}; dla obciążenia odczytowo-zapisowego z rozkładem \texttt{special} wynosił on 12,46~ms i 25,65~ms. Dłuższy czas odpowiedzi wirtualnej sieci jest jedną z możliwych przyczyn tej różnicy, ponieważ transakcja \texttt{oltp\_read\_only} składa się przy domyślnych ustawieniach sysbench z 16 kolejno wysyłanych poleceń (10 zapytań punktowych, 4 zapytania zakresowe oraz \texttt{BEGIN} i \texttt{COMMIT}), a \texttt{oltp\_read\_write} z 20; udziału tej składowej nie zmierzono. Różnica w obciążeniu odczytowo-zapisowym (około 13,2~ms) była prawie trzykrotnie większa niż w odczytowym (około 4,7~ms), a liczba poleceń w transakcji rośnie tylko o około jedną czwartą. Może to wskazywać na dodatkowy koszt ścieżki zapisu w maszynie wirtualnej, na przykład synchronizacji dzienników przy zatwierdzaniu transakcji, ale hipoteza ta nie była testowana.
+Ponieważ generator obciążenia działał na ośmiu wątkach, z których każdy wysyłał kolejne polecenie dopiero po otrzymaniu odpowiedzi, czas jednej transakcji można oszacować jako iloraz liczby wątków i przepustowości (prawo Little'a). 
+Dla obciążenia obejmującego wyłącznie operacje odczytu na dużym zbiorze czas ten wynosił 4,57~ms dla HOST i 9,29~ms dla KVM przy rozkładzie \texttt{special} oraz 7,76~ms i 14,14~ms przy rozkładzie \texttt{uniform}; 
+dla obciążenia obejmującego operacje odczytu i zapisu z rozkładem \texttt{special} wynosił on 12,46~ms i 25,65~ms. 
+Dłuższy czas odpowiedzi wirtualnej sieci jest jedną z możliwych przyczyn tej różnicy, ponieważ transakcja \texttt{oltp\_read\_only} składa się przy domyślnych ustawieniach sysbench z 16 kolejno wysyłanych poleceń (10 zapytań punktowych, 4 zapytania zakresowe oraz \texttt{BEGIN} i \texttt{COMMIT}), a \texttt{oltp\_read\_write} z 20; 
+udziału tej składowej nie zmierzono. 
+Różnica w obciążeniu obejmującym operacje odczytu i zapisu (około 13,2~ms) była prawie trzykrotnie większa niż w obciążeniu obejmującym wyłącznie operacje odczytu (około 4,7~ms), a liczba poleceń w transakcji rośnie tylko o około jedną czwartą. 
+Może to wskazywać na dodatkowy koszt ścieżki zapisu w maszynie wirtualnej, na przykład synchronizacji dzienników przy zatwierdzaniu transakcji, ale hipoteza ta nie była testowana.
 
-\subsection{Ocena względem założeń projektu}
+\subsection{Ocena względem założeń badawczych}
+
+Analizę porównawczą przeprowadzono na podstawie
+wyników zestawionych w tabelach oraz przedstawionych
+na rysunkach~\ref{fig:wyniki-podstawowy}
+i~\ref{fig:wyniki-duzy}.
 
 Kryterium porównywalności warunków (podrozdział~\ref{sec:kryteria}) uznano za spełnione w zakresie przyjętej konfiguracji. Odczyt z działających instancji HOST, KVM, LXC i Docker potwierdził zgodność wersji serwera, rozmiaru puli buforów, metody zapisu i pojemności dziennika redo. Dla Dockera w trybie sieci hosta nie wykonywano odrębnego sprawdzenia tych wartości, ponieważ korzystał z tego samego obrazu i ustawień MySQL co wariant Docker w sieci mostkowej. Przydział CPU i pamięci wynikał z konfiguracji opisanej w rozdziale~\ref{chap:projekt}; przypisania CPU nie weryfikowano odrębnym pomiarem.
 
-Kryterium powtarzalności spełniono częściowo. Współczynnik zmienności dla KVM wynosił od 0,2\% do 5,3\%, a różnice przepustowości względem HOST były wyraźnie większe od obserwowanego rozrzutu wyników. Dla pozostałych wariantów współczynnik zmienności osiągał w niektórych scenariuszach kilkanaście procent (do 15,7\%). W większości scenariuszy niewielkie różnice między HOST, LXC i Dockerem w trybie sieci hosta nie dawały podstaw do wskazania przewagi któregoś z tych wariantów. Wyjątkiem był LXC w obciążeniu tylko odczytowym na dużym zbiorze z rozkładem \texttt{special}, dla którego odnotowano przepustowość niższą od HOST o 2,1\% przy niewielkim rozrzucie wyników.
+Kryterium powtarzalności spełniono częściowo. 
+Współczynnik zmienności dla KVM wynosił od 0,2\% do 5,3\%, 
+a różnice przepustowości względem HOST były wyraźnie większe 
+od obserwowanego rozrzutu wyników. 
+Dla pozostałych wariantów współczynnik zmienności osiągał w 
+niektórych scenariuszach kilkanaście procent (do 15,7\%). 
+W większości scenariuszy niewielkie różnice między HOST, LXC i Dockerem 
+w trybie sieci hosta nie dawały podstaw do wskazania przewagi któregoś 
+z tych wariantów. Wyjątkiem był LXC w obciążeniu obejmującym wyłącznie operacje odczytu na dużym zbiorze z rozkładem \texttt{special}, dla którego odnotowano przepustowość niższą od HOST o 2,1\% przy niewielkim rozrzucie wyników.
 
 Kryterium narzutu oceniono na podstawie różnic przepustowości i wartości p95 względem HOST. Względne różnice przepustowości LXC wynosiły od \(-4{,}8\%\) do \(+3{,}0\%\), a Dockera w trybie sieci hosta od \(-1{,}6\%\) do \(+3{,}0\%\). W większości scenariuszy różnice te były porównywalne z rozrzutem wyników, z opisanym wcześniej wyjątkiem dotyczącym LXC. Docker w domyślnej sieci mostkowej uzyskał przepustowość niższą od HOST o 4,4--15,2\%, a KVM o około 45--53\%, przy czym p95 KVM było najwyższe w każdym scenariuszu.
 
-Kryterium wyjaśnialności spełniono częściowo. Wyniki LXC i Dockera w trybie sieci hosta są zgodne z mechanizmami opisanymi w rozdziale~\ref{chap:podstawy}. Dla KVM wskazano dłuższe opóźnienie wirtualnej sieci oraz możliwy dodatkowy koszt ścieżki zapisu jako potencjalne przyczyny niższej przepustowości, ale nie wyznaczono ich udziału. Dla Dockera w sieci mostkowej sama obecność mostu i interfejsów wirtualnych nie wystarcza do wyjaśnienia różnicy, ponieważ LXC również korzysta z pary interfejsów veth i mostu, a uzyskał wyniki zbliżone do HOST. Wpływ publikowania portu pozostał przypuszczeniem.
+Kryterium interpretacji wyników badań spełniono częściowo. Wyniki LXC i Dockera w trybie sieci hosta są zgodne z mechanizmami opisanymi w rozdziale~\ref{chap:podstawy}. Dla KVM wskazano dłuższe opóźnienie wirtualnej sieci oraz możliwy dodatkowy koszt ścieżki zapisu jako potencjalne przyczyny niższej przepustowości, ale nie wyznaczono ich udziału. Dla Dockera w sieci mostkowej sama obecność mostu i interfejsów wirtualnych nie wystarcza do wyjaśnienia różnicy, ponieważ LXC również korzysta z pary interfejsów veth i mostu, a uzyskał wyniki zbliżone do HOST. Wpływ publikowania portu pozostał przypuszczeniem.
 
 \section{Ograniczenia przeprowadzonych testów}
 \label{sec:ograniczenia}
@@ -133,14 +206,14 @@ W wariancie KVM ruch przechodził przez wirtualny most hosta.
 We wszystkich środowiskach dane znajdowały się na jednym dysku NVMe klasy budżetowej, współdzielonym z systemem operacyjnym i objętym szyfrowaniem LUKS. 
 Warstwa ta mogła więc wpływać na wyniki wszystkich wariantów.
 
-W większości scenariuszy wykonano trzy rundy, a w podstawowym obciążeniu odczytowo-zapisowym pięć. 
+W większości scenariuszy wykonano trzy serie pomiarowe, a w podstawowym obciążeniu obejmującym operacje odczytu i zapisu pięć. 
 W niektórych przypadkach współczynnik zmienności osiągał kilkanaście procent. 
 Taka liczba pomiarów pozwala zauważyć wyraźne różnice, na przykład między HOST i KVM, ale nie wystarcza do wiarygodnego uszeregowania wariantów o zbliżonych wynikach, takich jak HOST, LXC i Docker w trybie sieci hosta. 
 Nie przeprowadzono testów istotności statystycznej.
 
 Badania ograniczono do obciążeń OLTP generowanych przez sysbench, przy ośmiu wątkach klienckich, jednej konfiguracji MySQL~8.4.13 oraz domyślnych ustawieniach trwałości transakcji. 
 Nie uwzględniono innych typów obciążenia, różnej liczby połączeń ani konfiguracji z osłabioną trwałością zapisów. 
-Dla obciążenia odczytowo-zapisowego na dużym zbiorze danych sprawdzono wyłącznie rozkład \texttt{special}. 
+Dla obciążenia obejmującego operacje odczytu i zapisu na dużym zbiorze danych sprawdzono wyłącznie rozkład \texttt{special}. 
 Udział odczytów spoza puli buforów zmierzono jednokrotnie, tylko w środowisku HOST. 
 Nie rejestrowano wykorzystania procesora ani pamięci; ograniczono się do temperatury procesora.
 

@@ -1,14 +1,15 @@
-\chapter{Projekt i wykonanie stanowiska porównawczego}
+\chapter{Przygotowanie stanowiska badawczego}
 \label{chap:projekt}
 
-Rozdział opisuje założenia projektu, architekturę stanowiska, przygotowanie badanych środowisk, konfigurację serwera MySQL oraz skrypty testowe.
+W rozdziale przedstawiono założenia badawcze, architekturę stanowiska badawczego, sposób przygotowania poszczególnych środowisk testowych oraz konfigurację serwera MySQL. Omówiono również skrypty wykorzystywane do przeprowadzania badań wydajnościowych.
 
-\section{Założenia projektu i specyfikacja sprzętowo-programowa}
-Do realizacji projektu wybrano komputer, którego specyfikację przedstawiono w tabeli~\ref{tab:sprzet}.
+\section[Założenia badawcze i specyfikacja sprzętowo-programowa]{Założenia badawcze i specyfikacja\\sprzętowo-programowa}
+Do przeprowadzania badań wybrano komputer, którego specyfikację przedstawiono w tabeli~\ref{tab:sprzet}.
 Na komputerze zainstalowano system Ubuntu 26.04 LTS. W tym systemie przygotowano środowisko referencyjne oraz pozostałe warianty uruchomienia serwera MySQL.
 
 \begin{table}[H]
   \centering
+  \footnotesize
   \caption{Specyfikacja stanowiska testowego}
   \label{tab:sprzet}
   \begin{tabular}{@{}lp{0.62\textwidth}@{}}
@@ -29,6 +30,7 @@ Wersje oprogramowania użytego w pracy przedstawia tabela~\ref{tab:oprogramowani
 
 \begin{table}[H]
   \centering
+  \footnotesize
   \caption{Oprogramowanie zastosowane na stanowisku}
   \label{tab:oprogramowanie}
   \begin{tabular}{@{}lll@{}}
@@ -46,36 +48,44 @@ Wersje oprogramowania użytego w pracy przedstawia tabela~\ref{tab:oprogramowani
   \end{tabular}
 \end{table}
 
-Stanowisko zostało zaprojektowane tak, aby porównanie środowisk HOST, KVM, LXC i Docker dotyczyło przede wszystkim sposobu uruchomienia MySQL, a nie różnic w konfiguracji sprzętowej lub testowej. Wszystkie warianty korzystały z tych samych czterech wątków procesora, 6~GB pamięci RAM i nie miały dostępu do przestrzeni wymiany. Użyto również identycznej wersji serwera MySQL~8.4.13 oraz wspólnego pliku konfiguracyjnego. W przypadku Dockera obraz został przygotowany na podstawie tego samego pakietu systemowego, dzięki czemu testowany był ten sam build serwera. Dane bazy znajdowały się na tym samym dysku fizycznym i w systemie plików hosta; w wariancie KVM były one dodatkowo przechowywane jako obraz dysku wirtualnego, zawierający własny system plików gościa. Generator obciążenia sysbench działał na osobnych rdzeniach procesora, aby nie zabierał zasobów obliczeniowych testowanej bazie danych. Rdzenie wykorzystywane w testach miały ustalone taktowanie 2,0~GHz w trybie \textit{performance}, ponieważ w laptopie częstotliwość taktowania zmienia się w zależności od temperatury i obciążenia, co mogłoby wpłynąć na porównywalność wyników. Testy przeprowadzano dla jednego środowiska naraz, a kolejność wariantów była losowana w każdej rundzie, aby ewentualne zmiany stanu maszyny w trakcie badań nie dawały przewagi któremuś ze środowisk.
+Stanowisko zostało przygotowane tak, aby porównanie środowisk HOST, KVM, LXC i Docker dotyczyło przede wszystkim sposobu uruchomienia MySQL, a nie różnic w konfiguracji sprzętowej lub testowej. 
+Wszystkie warianty korzystały z tych samych czterech wątków procesora, 6~GB pamięci RAM i nie miały dostępu do przestrzeni wymiany. 
+Użyto również identycznej wersji serwera MySQL~8.4.13 oraz wspólnego pliku konfiguracyjnego. 
+W przypadku Dockera obraz został przygotowany na podstawie tego samego pakietu systemowego, dzięki czemu testowany był ten sam build serwera. 
+Dane bazy znajdowały się na tym samym dysku fizycznym i w systemie plików hosta; w wariancie KVM były one dodatkowo przechowywane jako obraz dysku wirtualnego, zawierający własny system plików gościa. 
+Generator obciążenia sysbench działał na osobnych rdzeniach procesora, aby nie zabierał zasobów obliczeniowych testowanej bazie danych. 
+Rdzenie wykorzystywane w testach miały ustalone taktowanie 2,0~GHz w trybie \textit{performance}, ponieważ w laptopie częstotliwość taktowania zmienia się w zależności od temperatury i obciążenia, co mogłoby wpłynąć na porównywalność wyników. 
+Testy przeprowadzano oddzielnie dla każdego środowiska, a kolejność badanych wariantów ustalono losowo w każdej serii pomiarowej. Takie podejście miało na celu ograniczenie wpływu zmian stanu systemu hosta zachodzących w trakcie badań na wyniki poszczególnych środowisk.
 
 \section{Architektura stanowiska i przydział zasobów}
-Testy poszczególnych środowisk przeprowadzano sekwencyjnie, uruchamiając jednocześnie tylko jedno środowisko z serwerem MySQL. Wątki procesora podzielono na trzy grupy: wątki 0--3, należące do rdzeni wydajnościowych, pozostawiono na potrzeby systemu operacyjnego, wątki 4--7 przeznaczono dla środowiska z MySQL, a wątki 8--11 dla generatora obciążenia sysbench. Przypisanie pozostałych procesów systemowych do wątków 0--3 nie było jednak wymuszane. Do obsługi bazy danych wybrano jednorodną grupę rdzeni energooszczędnych o jednakowej wydajności i bez obsługi HT, dzięki czemu cztery wątki procesora przydzielone środowisku odpowiadały czterem osobnym rdzeniom fizycznym. Grupy 4--7 i 8--11 korzystały z odrębnych pamięci podręcznych L2, co ograniczało wzajemny wpływ serwera i generatora obciążenia. Podział zasobów stanowiska przedstawia diagram~\ref{dia:architektura}.
+\label{sec:architektura}
+Testy poszczególnych środowisk przeprowadzano sekwencyjnie, uruchamiając jednocześnie tylko jedno środowisko z serwerem MySQL. Wątki procesora podzielono na trzy grupy: wątki 0--3, należące do rdzeni wydajnościowych, pozostawiono na potrzeby systemu operacyjnego, wątki 4--7 przeznaczono dla środowiska z MySQL, a wątki 8--11 dla generatora obciążenia sysbench. Przypisanie pozostałych procesów systemowych do wątków 0--3 nie było jednak wymuszane. Do obsługi bazy danych wybrano jednorodną grupę rdzeni energooszczędnych o jednakowej wydajności i bez obsługi HT, dzięki czemu cztery wątki procesora przydzielone środowisku odpowiadały czterem osobnym rdzeniom fizycznym. Grupy 4--7 i 8--11 korzystały z odrębnych pamięci podręcznych L2, co ograniczało wzajemny wpływ serwera i generatora obciążenia. Podział zasobów stanowiska przedstawia rys.~\ref{fig:architektura}.
 
-\begin{diagram}[H]
+\begin{figure}[H]
   \centering
   \includegraphics[
     draft=false,
-    width=0.95\textwidth
+    width=\textwidth
   ]{figures/architektura.pdf}
-  \caption{Architektura stanowiska: podział wątków procesora, badane środowiska i ścieżki sieciowe}
-  \label{dia:architektura}
-\end{diagram}
+  \caption{Architektura stanowiska badawczego: podział wątków procesora, badane środowiska oraz ścieżki sieciowe}
+  \label{fig:architektura}
+\end{figure}
 
 Rozmiar puli buforów InnoDB ustalono na 3~GB we wszystkich wariantach, pozostawiając pozostałą pamięć na inne potrzeby serwera oraz środowiska, w którym działał. Szczegóły konfiguracji MySQL przedstawiono w podrozdziale~\ref{sec:konfiguracja}, natomiast mechanizmy zastosowane do ograniczenia zasobów w poszczególnych wariantach zestawiono w tabeli~\ref{tab:zasoby}.
 
 \begin{table}[H]
   \centering
-  \small
+  \footnotesize
   \caption{Przydział zasobów i dostęp do danych w badanych wariantach}
   \label{tab:zasoby}
   \begin{tabular}{@{}p{2.1cm}p{4.1cm}p{3.4cm}p{4.1cm}@{}}
     \toprule
-    Wariant & Ograniczenie zasobów (CPU 4--7, 6~GB) & Sieć & Dane \\
+    Wariant & Ograniczenie zasobów (wątki procesora 4--7, 6~GB) & Sieć & Dane \\
     \midrule
     HOST & ustawienia usługi systemd: \texttt{CPUAffinity}, \texttt{AllowedCPUs}, \texttt{MemoryMax} & pętla zwrotna (127.0.0.1) & katalog na dysku hosta, montowanie bind \\
     KVM & 4~vCPU przypięte do CPU 4--7, 6144~MB RAM & virtio-net, mostek \texttt{virbr0} & obraz dysku raw, virtio, ext4 w gościu \\
     LXC & cgroup v2: \texttt{cpuset.cpus}, \texttt{memory.max} & para veth, mostek \texttt{lxcbr0} & katalog hosta, montowanie bind \\
-    Docker & \texttt{--cpuset-cpus}, \texttt{--memory} & mapowanie portu przez mostek Dockera & katalog hosta, montowanie bind \\
+    Docker & \texttt{-{}-cpuset-cpus}, \texttt{-{}-memory} & mapowanie portu przez mostek Dockera & katalog hosta, montowanie bind \\
     Docker (sieć hosta) & jak wyżej & pętla zwrotna (127.0.0.1) & jak wyżej \\
     \bottomrule
   \end{tabular}
@@ -85,13 +95,25 @@ Badane warianty celowo różniły się ścieżką sieciową oraz ścieżką dost
 
 \section{Przygotowanie środowiska referencyjnego i wybranych środowisk wirtualizacyjnych}
 
-Przygotowano środowisko referencyjne HOST oraz warianty KVM, LXC, Docker i Docker (sieć hosta). Poniżej opisano ustawienia odbiegające od konfiguracji domyślnej oraz powody ich zastosowania. Pliki konfiguracyjne poszczególnych środowisk oraz skrypty testowe zamieszczono w załączniku~5.
+Przygotowano środowisko referencyjne HOST oraz warianty KVM, LXC, Docker i Docker (sieć hosta). Poniżej opisano ustawienia odbiegające od konfiguracji domyślnej oraz powody ich zastosowania. 
+Pliki konfiguracyjne poszczególnych środowisk oraz skrypty testowe zamieszczono w załączniku~4.
 
 \subsection{HOST}
+
+
 
 W środowisku referencyjnym zainstalowano serwer MySQL~8.4.13 z pakietu \texttt{mysql-server} dostępnego w repozytorium Ubuntu. Katalog danych umieszczono w \texttt{/srv/bench/host/data} i zamontowano za pomocą mechanizmu bind mount pod ścieżką \texttt{/var/lib/mysql}. Pozwoliło to zachować ścieżkę przewidzianą w domyślnym profilu AppArmor i uniknąć jego modyfikacji.
 
 Ograniczenia zasobów wprowadzono przez dodatkowy plik konfiguracyjny usługi systemd typu drop-in. Zastosowano parametry \texttt{CPUAffinity}, \texttt{AllowedCPUs}, \texttt{MemoryMax} oraz \texttt{MemorySwapMax}, przy czym ostatni z nich ustawiono na zero. Parametry te umożliwiają ograniczenie zbioru dostępnych CPU, zużycia pamięci RAM oraz przestrzeni wymiany~\cite{systemd-exec,systemd-resource-control}. Serwerowi przydzielono wątki procesora 4--7 oraz 6~GB pamięci RAM bez dostępu do przestrzeni wymiany. Ograniczenia były konieczne, ponieważ bez nich wariant HOST mógłby korzystać z zasobów całego komputera, w przeciwieństwie do pozostałych środowisk.
+Architekturę środowiska referencyjnego HOST
+przedstawiono na rysunku~\ref{fig:arch-host}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/arch-host.pdf}
+    \caption{Architektura wariantu referencyjnego HOST}
+    \label{fig:arch-host}
+\end{figure}
 
 \subsection{KVM}
 
@@ -101,6 +123,17 @@ Maszynie przydzielono cztery procesory wirtualne oraz 6144~MB pamięci RAM. Zast
 
 Dysk wirtualny przygotowano w formacie \texttt{raw} i udostępniono przez interfejs virtio, z ustawieniami \texttt{cache=none} oraz \texttt{io=native}. Wyłączenie buforowania po stronie hosta ograniczało podwójne buforowanie danych przez system hosta i gościa, natomiast ustawienie \texttt{io=native} wybierało natywną obsługę asynchronicznych operacji wejścia-wyjścia~\cite{libvirt-domain}. Format \texttt{raw} wybrano w celu pominięcia dodatkowej warstwy formatu qcow2. Do komunikacji sieciowej wykorzystano interfejs virtio-net podłączony do domyślnej sieci NAT zarządzanej przez libvirt.
 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/arch-kvm.pdf}
+    \caption{Architektura wariantu KVM}
+    \label{fig:arch-kvm}
+\end{figure}
+
+Architekturę maszyny wirtualnej KVM
+przedstawiono na rysunku~\ref{fig:arch-kvm}.
+
 \subsection{LXC}
 
 Główny system plików kontenera LXC wyeksportowano z tego samego obrazu, który wykorzystano w wariancie Docker, opisanym w następnym podrozdziale. Zapewniało to identyczną zawartość plików, w tym plików serwera MySQL, w obu środowiskach. Kontener uruchomiono w trybie uprzywilejowanym, aby uprościć obsługę bind mountów i uprawnień do plików bez wprowadzania dodatkowego mapowania identyfikatorów UID i GID~\cite{lxc-container-conf}.
@@ -109,19 +142,40 @@ Przydział zasobów ograniczono za pomocą ustawień \texttt{lxc.cgroup2.cpuset.
 
 Proces \texttt{mysqld} uruchamiano bezpośrednio jako proces inicjujący kontenera za pomocą ustawienia \texttt{lxc.init.cmd}, bez pośrednictwa systemd. Ograniczało to liczbę procesów działających w tle i zapewniało taki sam sposób uruchamiania serwera jak w wariancie Docker. Połączenie sieciowe zrealizowano przez parę interfejsów veth podłączoną do mostu \texttt{lxcbr0}. Parametr \texttt{lxc.signal.halt} ustawiono na \texttt{SIGTERM}, aby zatrzymanie kontenera inicjowało prawidłowe zamknięcie serwera MySQL~\cite{lxc-container-conf}.
 
+Architekturę kontenera systemowego LXC
+przedstawiono na rysunku~\ref{fig:arch-lxc}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/arch-lxc.pdf}
+    \caption{Architektura wariantu LXC}
+    \label{fig:arch-lxc}
+\end{figure}
+
 \subsection{Docker}
 
 Zamiast oficjalnego obrazu \texttt{mysql} przygotowano własny obraz oparty na Ubuntu 26.04, w którym zainstalowano ten sam pakiet serwera MySQL co w wariantach HOST i KVM. Oficjalny obraz dla linii 8.4 udostępnia wariant oparty na Oracle Linux, a nie na pakiecie Ubuntu~\cite{docker-mysql-image}. Własny obraz pozwalał zachować zgodność użytego pakietu z pozostałymi środowiskami. Ponieważ system plików LXC również pochodził z tego obrazu, we wszystkich wariantach testowany był ten sam build serwera MySQL.
 
-Kontener uruchamiano z parametrami \texttt{--cpuset-cpus=4-7}, \texttt{--memory=6g} oraz \texttt{--memory-swap=6g}. Pierwszy parametr ogranicza zbiór dostępnych CPU, natomiast zrównanie wartości dwóch ostatnich wyłącza możliwość korzystania z przestrzeni wymiany~\cite{docker-run,docker-resource-constraints}. Katalog danych i plik konfiguracyjny udostępniono z systemu hosta za pomocą bind mountów, aby korzystać z przygotowanych danych oraz wspólnej konfiguracji serwera.
+Kontener uruchamiano z parametrami \texttt{-{}-cpuset-cpus=4-7}, \texttt{-{}-memory=6g} oraz \texttt{-{}-memory-swap=6g}. Pierwszy parametr ogranicza zbiór dostępnych CPU, natomiast zrównanie wartości dwóch ostatnich wyłącza możliwość korzystania z przestrzeni wymiany~\cite{docker-run,docker-resource-constraints}. Katalog danych i plik konfiguracyjny udostępniono z systemu hosta za pomocą bind mountów, aby korzystać z przygotowanych danych oraz wspólnej konfiguracji serwera.
 
 W podstawowym wariancie Dockera zachowano domyślną sieć mostkową. Serwer nasłuchiwał pod adresem \texttt{0.0.0.0} na porcie 3306 wewnątrz kontenera, a port ten opublikowano na porcie 3307 hosta. Publikowanie portów udostępnia usługę kontenera przez wskazany port hosta~\cite{docker-run}. Taki sposób komunikacji stanowił punkt odniesienia dla dodatkowego wariantu wykorzystującego sieć hosta.
 
+Architekturę obu wariantów sieciowych Dockera
+przedstawiono na rysunku~\ref{fig:arch-docker}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/arch-docker.pdf}
+    \caption{Architektura wariantów Docker (sieć mostkowa i tryb sieci hosta)}
+    \label{fig:arch-docker}
+\end{figure}
+
 \subsection{Docker (sieć hosta)}
 
-Wariant Docker (sieć hosta) korzystał z tego samego obrazu, katalogu danych i ograniczeń zasobów co podstawowy wariant Dockera. Zachowano również konfigurację MySQL z wyjątkiem ustawień związanych z dostępem sieciowym. Zastosowano parametr \texttt{--network host}, a serwer nasłuchiwał pod adresem \texttt{127.0.0.1} na porcie 3306, bez publikowania portu 3307.
+Wariant Docker (sieć hosta) korzystał z tego samego obrazu, katalogu danych i ograniczeń zasobów co podstawowy wariant Dockera. Zachowano również konfigurację MySQL z wyjątkiem ustawień związanych z dostępem sieciowym. Zastosowano parametr \texttt{-{}-network host}, a serwer nasłuchiwał pod adresem \texttt{127.0.0.1} na porcie 3306, bez publikowania portu 3307.
 
 W trybie sieci hosta kontener współdzieli sieciową przestrzeń nazw hosta, a mapowanie portów nie jest stosowane~\cite{docker-host-network}. Porównanie obu wariantów umożliwiało wyodrębnienie wpływu domyślnej sieci mostkowej i mapowania portów na wyniki testów.
+
 
 \section{Konfiguracja serwera MySQL i danych testowych}
 \label{sec:konfiguracja}
@@ -130,8 +184,12 @@ W trybie sieci hosta kontener współdzieli sieciową przestrzeń nazw hosta, a 
 
 We wszystkich wariantach zastosowano wspólny plik konfiguracyjny \texttt{zz-bench.cnf}. Parametry przyjęte na potrzeby porównania przedstawiono w tabeli~\ref{tab:mysql-konfiguracja}. Wartości \texttt{innodb\_flush\_log\_at\_trx\_commit} oraz \texttt{sync\_binlog} odpowiadały ustawieniom domyślnym i zostały zapisane jawnie dla jednoznacznego określenia warunków testowych. Pozostałe ustawienia serwera pozostawiono na wartościach domyślnych, z wyjątkiem opisanych wcześniej ustawień dostępu sieciowego.
 
+Pełny plik konfiguracyjny serwera MySQL
+zamieszczono w załączniku~4.
+
 \begin{table}[H]
   \centering
+  \footnotesize
   \caption{Parametry konfiguracji serwera MySQL}
   \label{tab:mysql-konfiguracja}
   \begin{tabular}{@{}ll@{}}
@@ -164,19 +222,20 @@ Dane testowe przygotowano w bazie \texttt{sbtest} za pomocą narzędzia sysbench
 
 W każdym środowisku dane utworzono za pomocą polecenia \texttt{sysbench prepare} z tym samym zestawem parametrów. Zapewniało to jednakowy schemat, liczbę wierszy i sposób generowania danych. Każdy wariant korzystał z osobnej kopii bazy, z wyjątkiem wariantów Docker i Docker (sieć hosta), które współdzieliły ten sam katalog danych.
 
-Podstawowy zbiór mieścił się w puli buforów InnoDB o rozmiarze 3~GB. Po rozgrzaniu bazy umożliwiało to obsługę odczytów z pamięci, ograniczając wpływ dyskowych operacji odczytu~\cite{mysql84}. Scenariusz ten służył przede wszystkim porównaniu kosztów przetwarzania zapytań i komunikacji sieciowej, a w przypadku obciążenia odczytowo-zapisowego również zapisu i synchronizacji dzienników. Nie zakładano zatem, że jego głównym ograniczeniem będą odczyty danych z dysku.
+Podstawowy zbiór mieścił się w puli buforów InnoDB o rozmiarze 3~GB. Po wstępnym obciążeniu serwera baz danych umożliwiało to obsługę odczytów z pamięci, ograniczając wpływ dyskowych operacji odczytu~\cite{mysql84}. Scenariusz ten służył przede wszystkim porównaniu kosztów przetwarzania zapytań i komunikacji sieciowej, a w przypadku obciążenia obejmującego operacje odczytu i zapisu również zapisu i synchronizacji dzienników. Nie zakładano zatem, że jego głównym ograniczeniem będą odczyty danych z dysku.
 
 Duży zbiór obejmował osiem tabel zawierających po 4\,000\,000 wierszy, czyli łącznie 32\,000\,000 wierszy. Zajmował on 7,6~GB na dysku, zgodnie z pomiarem wykonanym narzędziem \texttt{du}, a więc około 2,5 raza więcej niż pojemność puli buforów InnoDB. Samo przekroczenie pojemności puli nie przesądzało jednak o intensywności odczytów dyskowych, ponieważ zależała ona również od rozkładu dostępu do danych.
 
-Dla dużego zbioru uwzględniono dwa rozkłady dostępu: domyślny rozkład \texttt{special} oraz rozkład jednostajny \texttt{uniform}. W pojedynczych, 60-sekundowych pomiarach scenariusza \texttt{oltp\_read\_only} w środowisku HOST udział odczytów wymagających pobrania strony spoza puli buforów wyniósł około 1,1\% dla rozkładu \texttt{special} i około 10,4\% dla rozkładu \texttt{uniform}. Wskaźnik obliczono jako iloraz przyrostu licznika \texttt{Innodb\_buffer\_pool\_reads} i przyrostu licznika \texttt{Innodb\_buffer\_pool\_read\_requests} podczas pomiaru.
+Dla dużego zbioru uwzględniono dwa rozkłady dostępu: domyślny rozkład \texttt{special} oraz rozkład jednostajny \texttt{uniform}. W pojedynczych, 60-sekundowych pomiarach scenariusza \texttt{oltp\_read\_only} w środowisku HOST udział odczytów wymagających pobrania strony spoza puli buforów wyniósł około 1,1\% dla rozkładu \texttt{special} i około 10,4\% dla rozkładu \texttt{uniform}. Wskaźnik obliczono jako iloraz przyrostu licznika \texttt{Innodb\_buffer\_pool\_reads} i przyrostu licznika 
+\texttt{Innodb\_buffer\_pool\_read\_requests} podczas pomiaru.
 
 Rozkład \texttt{special} reprezentował zatem dostęp do zbioru większego od puli buforów, lecz w przeważającej części obsługiwany z pamięci. Rozkład \texttt{uniform} wykorzystano natomiast jako scenariusz z istotnie większym udziałem odczytów dyskowych. Podane wartości mają charakter pomiarów kontrolnych dla HOST, pochodzących z jednego uruchomienia dla każdego rozkładu, i nie stanowią wyników zbiorczych dla wszystkich środowisk.
 
-Szczegółowy przebieg scenariuszy, w tym liczbę wątków generatora obciążenia, czas trwania pomiarów i sposób rozgrzewania bazy, przedstawiono w podrozdziałach 5.1 i 5.2.
+Szczegółową metodykę realizacji poszczególnych scenariuszy badawczych, obejmującą liczbę wątków generujących obciążenie, czas trwania pomiarów oraz procedurę wstępnego obciążenia serwera baz danych przed rozpoczęciem właściwych pomiarów, przedstawiono w podrozdziałach 5.1 i 5.2.
 
 \section{Przygotowanie skryptów testowych i weryfikacja działania stanowiska}
 \label{sec:skrypty}
-Przygotowano skrypt \texttt{run\_all.sh}, stanowiący wspólny punkt uruchomienia testów dla wszystkich wariantów. Skrypt uruchamiał i zatrzymywał poszczególne środowiska, tworzył dane testowe w przypadku ich braku, wykonywał kolejne rundy oraz zapisywał wyniki w pliku CSV i zestawieniu podsumowującym. W ramach przygotowania stanu maszyny ustawiał regulator częstotliwości w trybie \texttt{performance}, ustalał taktowanie CPU 4--11 na 2,0~GHz, wyłączał przestrzeń wymiany oraz wykonywał operację \texttt{drop\_caches} przed uruchomieniami testów. Pełny kod skryptu zamieszczono w załączniku~5.
+Przygotowano skrypt \texttt{run\_all.sh}, stanowiący wspólny punkt uruchomienia testów dla wszystkich wariantów. Skrypt uruchamiał i zatrzymywał poszczególne środowiska, tworzył dane testowe w przypadku ich braku, wykonywał kolejne serie pomiarowe oraz zapisywał wyniki w pliku CSV i zestawieniu podsumowującym. W ramach przygotowania stanu maszyny ustawiał regulator częstotliwości w trybie \texttt{performance}, ustalał taktowanie CPU 4--11 na 2,0~GHz, wyłączał przestrzeń wymiany oraz wykonywał operację \texttt{drop\_caches} przed uruchomieniami testów. Pełny kod skryptu zamieszczono w załączniku~4.
 
 Wywołanie generatora obciążenia umieszczono w funkcji \texttt{SB}. Funkcja korzystała ze wspólnego zestawu parametrów sysbench, natomiast adres i port serwera określano osobno dla każdego wariantu. Jej zasadniczą część przedstawia kod~\ref{lst:sysbench}.
 
@@ -188,9 +247,9 @@ taskset -c 8-11 sysbench $WORKLOAD \
   --rand-type=${RAND:-special} --threads=8 --time="$1" "$2"
 \end{lstlisting}
 
-Polecenie \texttt{taskset -c 8-11} ograniczało wykonywanie procesu sysbench do wątków procesora 8--11, zgodnie z podziałem przedstawionym na diagramie~\ref{dia:architektura}. Nie wymuszało ono przypisania pozostałych procesów systemowych do innych CPU. Zmienne \texttt{\$ADDR} oraz \texttt{\$PORT} wskazywały punkt połączenia z serwerem i były jedynymi parametrami połączenia zmienianymi między środowiskami; ścieżka sieciowa wynikała z konfiguracji danego wariantu opisanej wcześniej.
+Polecenie \texttt{taskset -c 8-11} ograniczało wykonywanie procesu sysbench do wątków procesora 8--11, zgodnie z podziałem przedstawionym na rys.~\ref{fig:architektura}. Nie wymuszało ono przypisania pozostałych procesów systemowych do innych CPU. Zmienne \texttt{\$ADDR} oraz \texttt{\$PORT} wskazywały punkt połączenia z serwerem i były jedynymi parametrami połączenia zmienianymi między środowiskami; ścieżka sieciowa wynikała z konfiguracji danego wariantu opisanej wcześniej.
 
-Wartości \texttt{\$WORKLOAD}, \texttt{\$DB}, \texttt{\$TABLE\_SIZE} i \texttt{\$RAND} przekazywano przez zmienne środowiskowe. Określały one odpowiednio rodzaj obciążenia, nazwę bazy, liczbę wierszy w tabeli oraz rozkład dostępu do danych. Jeżeli zmienna \texttt{\$RAND} nie była ustawiona lub miała pustą wartość, stosowano rozkład \texttt{special}. Pierwszy argument funkcji, \texttt{\$1}, określał czas przekazywany do opcji \texttt{--time}, natomiast drugi, \texttt{\$2}, wybierał operację \texttt{prepare} albo \texttt{run}. Zestawienie scenariuszy i odpowiadających im parametrów przedstawiono w podrozdziale~\ref{sec:scenariusze}.
+Wartości \texttt{\$WORKLOAD}, \texttt{\$DB}, \texttt{\$TABLE\_SIZE} i \texttt{\$RAND} przekazywano przez zmienne środowiskowe. Określały one odpowiednio rodzaj obciążenia, nazwę bazy, liczbę wierszy w tabeli oraz rozkład dostępu do danych. Jeżeli zmienna \texttt{\$RAND} nie była ustawiona lub miała pustą wartość, stosowano rozkład \texttt{special}. Pierwszy argument funkcji, \texttt{\$1}, określał czas przekazywany do opcji \texttt{-{}-time}, natomiast drugi, \texttt{\$2}, wybierał operację \texttt{prepare} albo \texttt{run}. Zestawienie scenariuszy i odpowiadających im parametrów przedstawiono w podrozdziale~\ref{sec:scenariusze}.
 
 Weryfikację zgodności środowisk przeprowadzono po zakończeniu pomiarów, na tych samych instancjach, w ich końcowej konfiguracji. Obejmowała ona odczyt wersji serwera oraz wartości wybranych parametrów konfiguracyjnych z działających instancji MySQL. Zapytanie wykonane w wariantach HOST, Docker, LXC i KVM zwróciło identyczne wartości: wersję \texttt{8.4.13-0ubuntu0.26.04.2}, pulę buforów InnoDB o rozmiarze 3~GB, metodę zapisu \texttt{O\_DIRECT} oraz pojemność dziennika redo równą 2~GB. Wariant Docker (sieć hosta) korzystał z tego samego obrazu i ustawień MySQL objętych weryfikacją co Docker, dlatego w tym zakresie przyjęto wynik kontroli wariantu Docker; nie wykonywano odrębnego sprawdzenia tych wartości dla trybu sieci hosta.
 

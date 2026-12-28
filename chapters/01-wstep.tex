@@ -26,4 +26,6 @@ Serwery baz danych są szczególnie wrażliwe na sposób przydzielania zasobów,
 
 Wirtualizacja może ograniczyć wzajemne oddziaływanie usług poprzez izolację zasobów. Maszyna wirtualna lub kontener może otrzymać określoną część procesora, pamięci oraz miejsca na dysku. Jednocześnie warstwa wirtualizacji wprowadza dodatkowy narzut, szczególnie w operacjach wejścia-wyjścia i komunikacji sieciowej. Felter i in. porównali wydajność środowisk natywnych, kontenerów Docker oraz maszyn wirtualnych KVM, w tym również obciążenia MySQL generowanego przez sysbench~\cite{felter2015}. % TODO: po przeczytaniu pracy dopisać jedno zdanie o jej wynikach
 
-Koszt warstwy wirtualizacji zależy od sprzętu i konfiguracji, dlatego w pracy zmierzono go dla MySQL w pięciu wariantach na jednym komputerze: HOST, KVM, LXC oraz Docker w sieci mostkowej i w trybie sieci hosta.
+Narzut wirtualizacji zmierzono dla MySQL w pięciu
+wariantach: HOST, KVM, LXC oraz Docker w sieci
+mostkowej i w trybie sieci hosta.

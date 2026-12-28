@@ -4,7 +4,7 @@
 Uzycie:  python3 make_tables.py [katalog_wyjsciowy]
 Dla kazdego scenariusza powstaja dwa pliki:
   tab-<klucz>.tex  - podsumowanie (srednia, min, maks, CV, p95, roznica vs HOST)
-  raw-<klucz>.tex  - wyniki surowe wszystkich rund (do zalacznika 6)
+  raw-<klucz>.tex  - wyniki surowe wszystkich serii pomiarowych (do zalacznika 6)
 Podsumowania sa odczytywane z summary.txt. Jezeli plik nie istnieje,
 sa obliczane z results.csv z wykorzystaniem odchylenia standardowego
 z proby.
@@ -126,7 +126,7 @@ def summary_table(key, caption, s):
         rf"  \label{{tab:wyn-{key}}}",
         r"  \begin{tabular}{@{}lrrrrrrr@{}}",
         r"    \toprule",
-        r"    Wariant & Rundy & TPS śr. & TPS min. & TPS maks. & CV [\%] & p95 [ms] & Różn. [\%] \\",
+        r"    Wariant & Liczba serii & TPS śr. & TPS min. & TPS maks. & CV [\%] & p95 [ms] & Różn. [\%] \\",
         r"    \midrule",
     ]
     for v, label in VARIANTS:
@@ -152,7 +152,7 @@ def raw_table(key, caption, rows):
         rf"  \label{{tab:raw-{key}}}",
         r"  \begin{tabular}{@{}lrrrrrr@{}}",
         r"    \toprule",
-        r"    Wariant & Runda & TPS & QPS & p95 [ms] & śr. [ms] & T [$^{\circ}$C] \\",
+        r"    Wariant & Seria Pomiarowa & TPS & QPS & p95 [ms] & śr. [ms] & T [$^{\circ}$C] \\",
         r"    \midrule",
     ]
     order = {v: i for i, v in enumerate(NAMES)}
@@ -181,7 +181,7 @@ def main():
             s, src = summary_from_rows(rows), "results.csv (obliczone)"
         (OUT / f"tab-{key}.tex").write_text(summary_table(key, caption, s), encoding="utf-8")
         (OUT / f"raw-{key}.tex").write_text(raw_table(key, caption, rows), encoding="utf-8")
-        print(f"{key}: OK ({src}), rund w CSV: {len(rows)}")
+        print(f"{key}: OK ({src}), serii pomiarowych w CSV: {len(rows)}")
     print(f"Zapisano w: {OUT}")
 
 

@@ -1,4 +1,4 @@
-\documentclass[a4paper,12pt,twoside,openright]{report}
+\documentclass[a4paper,12pt,twoside]{report}
 
 % ---------- Język i czcionki ----------
 \usepackage[T1]{fontenc}
@@ -8,7 +8,7 @@
 \usepackage{tgtermes}              % szeryfowa (numery stron)
 \usepackage{tgheros}               % bezszeryfowa, klon Arial/Helvetica
 \renewcommand{\familydefault}{\sfdefault}
-\usepackage{microtype}
+\usepackage[expansion=false]{microtype}
 \usepackage{csquotes}              % polskie cudzysłowy: \enquote{tekst}
 \usepackage{float}
 \usepackage{caption}
@@ -19,6 +19,7 @@
 \usepackage{setspace}
 \onehalfspacing
 \usepackage{indentfirst}
+\setlength{\emergencystretch}{3em}
 
 % ---------- Numeracja stron: parzyste lewo, nieparzyste prawo, szeryfowa ----------
 \usepackage{fancyhdr}
@@ -42,9 +43,7 @@
 \usepackage{amsmath}
 \numberwithin{equation}{chapter}   % wzory 1.1, numer po prawej
 
-% Tryb roboczy grafiki: zamiast brakujących plików rysuje ramki z nazwą pliku.
-% Gdy będziesz mieć gotowe rysunki w figures/, USUŃ poniższą linię.
-\PassOptionsToPackage{draft}{graphicx}
+
 \usepackage{graphicx}
 
 \usepackage{booktabs}
@@ -53,8 +52,6 @@
 \addto\captionspolish{%
   \renewcommand{\figurename}{Rys.}%
   \renewcommand{\tablename}{Tabela}}
-\usepackage{newfloat}              % osobny typ "Diagram" ze spisem diagramów
-\DeclareFloatingEnvironment[fileext=lod,listname={Załącznik 2. Spis diagramów},name=Diagram,within=chapter]{diagram}
 \usepackage{xcolor}
 
 % ---------- Kody źródłowe ----------
@@ -120,26 +117,23 @@
 
 % ---------- Załączniki (każdy na osobnej stronie) ----------
 \renewcommand{\listtablename}{Załącznik 1. Spis tabel}
-\renewcommand{\listfigurename}{Załącznik 3. Spis rysunków}
+\renewcommand{\listfigurename}{Załącznik 2. Spis rysunków}
 
-\cleardoublepage\phantomsection
+\clearpage\phantomsection
 \addcontentsline{toc}{chapter}{\listtablename}
 \listoftables
 
-\cleardoublepage\phantomsection
-\addcontentsline{toc}{chapter}{Załącznik 2. Spis diagramów}
-\listofdiagrams
-
-\cleardoublepage\phantomsection
+\clearpage\phantomsection
 \addcontentsline{toc}{chapter}{\listfigurename}
 \listoffigures
 
-\chapter*{Załącznik 4. Spis stosowanych skrótów}
-\addcontentsline{toc}{chapter}{Załącznik 4. Spis stosowanych skrótów}
+\chapter*{Załącznik 3. Spis stosowanych skrótów}
+\addcontentsline{toc}{chapter}{Załącznik 3. Spis stosowanych skrótów}
 \begin{description}
   \item[AMD-V] AMD Virtualization
   \item[CPU] Central Processing Unit, procesor
   \item[CV] Coefficient of Variation, współczynnik zmienności
+  \item[HT] Hyper-Threading
   \item[ICMP] Internet Control Message Protocol
   \item[KVM] Kernel-based Virtual Machine
   \item[LUKS] Linux Unified Key Setup
@@ -153,13 +147,14 @@
   \item[QPS] Queries Per Second, liczba zapytań na sekundę
   \item[RTT] Round-Trip Time, czas odpowiedzi w sieci
   \item[SQL] Structured Query Language
+  \item[SZBD] System zarządzania bazą danych
   \item[TPS] Transactions Per Second, liczba transakcji na sekundę
   \item[vCPU] Virtual CPU, wirtualny procesor
   \item[VT-x] Intel Virtualization Technology
 \end{description}
 
-\chapter*{Załącznik 5. Konfiguracje i skrypty testowe}
-\addcontentsline{toc}{chapter}{Załącznik 5. Konfiguracje i skrypty testowe}
+\chapter*{Załącznik 4. Konfiguracje i skrypty testowe}
+\addcontentsline{toc}{chapter}{Załącznik 4. Konfiguracje i skrypty testowe}
 
 \begingroup
 \lstset{basicstyle=\ttfamily\footnotesize, breaklines=true}
@@ -176,6 +171,9 @@
 \section*{Obraz Docker}
 \listingifexists{listings/Dockerfile}
 
+\section*{Polecenia uruchomienia kontenerów Docker}
+\listingifexists{listings/docker-run.sh}
+
 \section*{Ograniczenia zasobów usługi w wariancie HOST}
 \listingifexists{listings/mysql-override.conf}
 
@@ -188,10 +186,15 @@
 
 \endgroup
 
-\chapter*{Załącznik 6. Szczegółowe wyniki pomiarów}
-\addcontentsline{toc}{chapter}{Załącznik 6. Szczegółowe wyniki pomiarów}
+\chapter*{Załącznik 5. Szczegółowe wyniki pomiarów}
+\addcontentsline{toc}{chapter}{Załącznik 5. Szczegółowe wyniki pomiarów}
 
-Tabele zawierają wyniki wszystkich rund pomiarowych, w kolejności wariantów HOST, KVM, LXC, Docker i Docker (sieć hosta). Dla każdego uruchomienia podano przepustowość (TPS), liczbę zapytań na sekundę (QPS), 95. percentyl czasu odpowiedzi (p95), średni czas odpowiedzi oraz temperaturę procesora w stopniach Celsjusza.
+Tabele zawierają wyniki wszystkich serii pomiarowych, 
+w kolejności wariantów HOST, KVM, LXC, Docker i Docker (sieć hosta). 
+Dla każdego uruchomienia podano przepustowość (TPS), 
+liczbę zapytań na sekundę (QPS), 95. 
+percentyl czasu odpowiedzi (p95), 
+średni czas odpowiedzi oraz temperaturę procesora w stopniach Celsjusza.
 
 \inputifexists{generated/raw-rw-1m}
 \inputifexists{generated/raw-ro-1m}
@@ -202,12 +205,29 @@ Tabele zawierają wyniki wszystkich rund pomiarowych, w kolejności wariantów H
 % ---------- Streszczenia (na końcu) ----------
 \chapter*{Streszczenie w języku polskim}
 \addcontentsline{toc}{chapter}{Streszczenie w języku polskim}
-W większości scenariuszy LXC i Docker w trybie sieci hosta uzyskały przepustowość zbliżoną do HOST. Dla LXC w obciążeniu tylko odczytowym na dużym zbiorze z rozkładem \texttt{special} odnotowano spadek o około 2,1\% przy niewielkiej zmienności wyników. Docker w sieci mostkowej uzyskał przepustowość niższą od HOST o 4,4--15,2\%, a KVM o około 45--53\%.
+
+Praca dotyczy wpływu wirtualizacji i konteneryzacji na wydajność serwera MySQL. 
+Przygotowano stanowisko, na którym ten sam serwer MySQL~8.4.13, z jednakową konfiguracją oraz przydziałem czterech wątków procesora i 6~GB pamięci, uruchamiano w pięciu wariantach: 
+bezpośrednio w systemie hosta (HOST), 
+w maszynie wirtualnej KVM, 
+w kontenerze LXC 
+oraz w kontenerze Docker w domyślnej sieci mostkowej 
+i w trybie sieci hosta. Wydajność mierzono narzędziem sysbench w pięciu scenariuszach, 
+różniących się rodzajem obciążenia, 
+rozmiarem zbioru danych (2,0~GB i 7,6~GB) i rozkładem dostępu do danych. 
+Pomiary wykonywano w seriach pomiarowych, w których kolejność wariantów była losowana, 
+a wyniki odniesiono do wariantu HOST. 
+LXC i Docker w trybie sieci hosta osiągnęły przepustowość zbliżoną do HOST, 
+Docker w sieci mostkowej niższą o 4,4--15,2\%, 
+a KVM niższą o około 45--53\%. 
+Udziału poszczególnych składowych narzutu nie wyznaczono. 
+Wyniki dotyczą jednego komputera przenośnego i klienta działającego na tym samym komputerze.
+
 \begin{otherlanguage}{english}
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Streszczenie w języku angielskim}
 
-In most scenarios, LXC and Docker with host networking achieved throughput close to HOST. For LXC, the read-only workload on the large dataset with the \texttt{special} access distribution showed a decrease of approximately 2.1\%, with low variability across runs. Docker with bridge networking achieved throughput 4.4--15.2\% lower than HOST, while KVM achieved approximately 45--53\% lower throughput.
+This thesis examines the effect of virtualization and containerization on the performance of the MySQL server. A test stand was prepared on which the same MySQL~8.4.13 server, with identical configuration and an allocation of four CPU threads and 6~GB of memory, was run in five variants: directly on the host system (HOST), in a KVM virtual machine, in an LXC container, and in a Docker container with the default bridge network and with host networking. Performance was measured with sysbench in five scenarios that differ in workload type, dataset size (2.0~GB and 7.6~GB) and data access distribution. The measurements were carried out in series in which the order of the variants was randomized, and the results were compared with HOST. LXC and Docker with host networking reached throughput close to HOST, Docker with the bridge network was 4.4--15.2\% lower, and KVM was about 45--53\% lower. The contribution of individual overhead components was not determined. The results apply to a single laptop with the client running on the same machine.
 
 \medskip
 \noindent\textbf{Keywords:} virtualization, MySQL, KVM, LXC, Docker, performance

@@ -2,11 +2,11 @@
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \caption{Podsumowanie wyników: \texttt{oltp\_read\_write}, zbiór podstawowy (8$\times$1\,000\,000 wierszy)}
+  \caption{Porównanie przepustowości i 95. percentyla czasu odpowiedzi dla zbioru podstawowego)}
   \label{tab:wyn-rw-1m}
   \begin{tabular}{@{}lrrrrrrr@{}}
     \toprule
-    Wariant & Rundy & TPS śr. & TPS min. & TPS maks. & CV [\%] & p95 [ms] & Różn. [\%] \\
+    Wariant & Liczba serii & TPS śr. & TPS min. & TPS maks. & CV [\%] & p95 [ms] & Różn. [\%] \\
     \midrule
     HOST & 5 & 825,9 & 788,2 & 880,7 & 4,2 & 14,75 & -- \\
     KVM & 5 & 387,0 & 356,0 & 406,2 & 5,3 & 28,80 & \textminus{}53,1 \\
